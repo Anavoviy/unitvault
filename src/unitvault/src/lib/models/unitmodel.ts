@@ -23,13 +23,13 @@ export function dflt(){
         arpu: 500,
         cac: 5000,
         churn_rate: 4,
-        discount_rate: null,
+        discount_rate: 0,
         expansion_revenue: 0,
-        fixed_costs: null,
+        fixed_cost: 0,
         margin: 15,
-        purchase_frequency: null,
-        take_rate: null,
-        time_horizons: 24
+        purchase_frequency: 0,
+        take_rate: 0,
+        time_horizon: 24
 
     }
     let calculated: CalculateMetrics = {

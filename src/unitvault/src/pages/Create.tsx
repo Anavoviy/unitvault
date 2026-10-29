@@ -1,9 +1,11 @@
 import {A, useNavigate} from "@solidjs/router";
-import { invoke } from "@tauri-apps/api/core";
-import { openUrl } from "@tauri-apps/plugin-opener";
-import {createSignal, Match, Show, Switch} from "solid-js";
+import {openUrl} from "@tauri-apps/plugin-opener";
+import {createSignal, Match, Switch} from "solid-js";
 import {createStore} from "solid-js/store";
 import {BusinessType, dflt, UnitModel} from "../lib/models/unitmodel.ts";
+import {CalculateMetrics} from "../lib/models/calculate_metrics.ts";
+import {RequestCreateModel} from "../lib/models/create_model_data.ts";
+import {invoke} from "@tauri-apps/api/core";
 
 function numberWithSpaces(x: number): string {
   return x.toFixed(0).replace(/\B(?=(\d{3})+(?!\d))/g, " ");
@@ -57,7 +59,7 @@ export default function Create() {
     }
 
     // Select ARPU
-    const [arpuProgress, setArpuProgress] = createSignal(model.inputs.arpu ?? 0);
+    const [arpuProgress, setArpuProgress] = createSignal(model.inputs.arpu ? Math.sqrt(model.inputs.arpu / 100) : 0);
     let progressArpu: HTMLDivElement | undefined;
     let inputRangeArpu: HTMLInputElement | undefined;
     let changeArpu = (event: InputEvent) => {
@@ -146,7 +148,7 @@ export default function Create() {
     }
 
     // Select Time Horizons
-    const [timeHorizonsProgress, setTimeHorizonsProgress] = createSignal(model.inputs.time_horizons * 1.667);
+    const [timeHorizonsProgress, setTimeHorizonsProgress] = createSignal(model.inputs.time_horizon * 1.667);
     let progressTimeHorizons: HTMLDivElement | undefined;
     let inputRangeTimeHorizons: HTMLInputElement | undefined;
     let changeTimeHorizons = (event: InputEvent) => {
@@ -156,17 +158,17 @@ export default function Create() {
             setTimeHorizonsProgress((value * 1.667));
         }
 
-        setModel("inputs", "time_horizons", value);
+        setModel("inputs", "time_horizon", value);
 
     }
     let inputTimeHorizons = (event: InputEvent) => {
-        let time_horizons = Number(event.currentTarget.value);
+        let time_horizon = Number(event.currentTarget.value);
 
-        if(time_horizons < 0 || time_horizons > 60) {
+        if(time_horizon < 0 || time_horizon > 60) {
 
         }
         else {
-            let value = time_horizons;
+            let value = time_horizon;
 
             if (progressTimeHorizons && inputRangeTimeHorizons) {
                 progressTimeHorizons.style.width = `${(value * 1.667)}%`;
@@ -174,12 +176,12 @@ export default function Create() {
                 inputRangeTimeHorizons.value = `${value}`;
             }
 
-            setModel("inputs", "time_horizons", time_horizons);
+            setModel("inputs", "time_horizon", time_horizon);
         }
     }
 
     // Select Fixed Cost
-    const [fixedCostProgress, setFixedCostProgress] = createSignal(Math.sqrt((model.inputs.fixed_costs ?? 0) / 100));
+    const [fixedCostProgress, setFixedCostProgress] = createSignal(Math.sqrt((model.inputs.fixed_cost ?? 0) / 100));
     let progressFixedCost: HTMLDivElement | undefined;
     let inputRangeFixedCost: HTMLInputElement | undefined;
     let changeFixedCost = (event: InputEvent) => {
@@ -189,7 +191,7 @@ export default function Create() {
             setFixedCostProgress(value);
         }
 
-        setModel("inputs", "fixed_costs", Math.trunc(value * 100 * value));
+        setModel("inputs", "fixed_cost", Math.trunc(value * 100 * value));
 
     }
     let inputFixedCost = (event: InputEvent) => {
@@ -271,7 +273,32 @@ export default function Create() {
     let createNewModel = () => {
         switch (model.business_type) {
             case BusinessType.SaaS:
+                let new_model: RequestCreateModel = {
+                    name: model.name,
+                    business_type: "SaaS",
+                    inputs: {
+                        cac: model.inputs.cac,
+                        margin: model.inputs.margin,
+                        time_horizon: model.inputs.time_horizon,
+                        churn_rate: model.inputs.churn_rate,
+                        arpu: model.inputs.arpu,
+                        fixed_cost: model.inputs.fixed_cost,
+                        expansion_revenue: model.inputs.expansion_revenue,
+                        discount_rate: model.inputs.discount_rate,
+                        aov: 0,
+                        purchase_frequency: 0,
+                        take_rate: 0
+                    }
+                };
 
+                invoke("create_new_model", { dto: new_model })
+                    .then(r => {
+                        if(r === "success") {
+                            console.log("create success!!!");
+                        }
+                    }).catch(e => {
+                        console.error(e)
+                    });
                 break;
             case BusinessType.Ecommerce:
                 break;
@@ -503,14 +530,14 @@ export default function Create() {
                                                     <input
                                                         id="time-horizons-input"
                                                         class="absolute inset-0 w-full h-full text-center bg-secondary rounded-[10px] z-0 focus:outline-none focus:ring-2 focus:ring-accent duration-250"
-                                                        value={model.inputs.time_horizons}
+                                                        value={model.inputs.time_horizon}
                                                         onInput={(e) => inputTimeHorizons(e)}
                                                     />
                                                     <label
                                                         for="time-horizons-input"
                                                         class="absolute inset-0 flex items-center justify-center z-10 bg-secondary rounded-[10px] pointer-events-none cursor-text duration-250"
                                                     >
-                                                        {model.inputs.time_horizons + " мес."}
+                                                        {model.inputs.time_horizon + " мес."}
                                                     </label>
                                                 </div>
                                             </div>
@@ -544,14 +571,14 @@ export default function Create() {
                                                     <input
                                                         id="fixed-costs-input"
                                                         class="absolute inset-0 w-full h-full text-center bg-secondary rounded-[10px] z-0 focus:outline-none focus:ring-2 focus:ring-accent duration-250"
-                                                        value={model.inputs.fixed_costs ?? 0}
+                                                        value={model.inputs.fixed_cost ?? 0}
                                                         onInput={(e) => inputFixedCost(e)}
                                                     />
                                                     <label
                                                         for="fixed-costs-input"
                                                         class="absolute inset-0 flex items-center justify-center z-10 bg-secondary rounded-[10px] pointer-events-none cursor-text duration-250"
                                                     >
-                                                        {numberWithSpaces(model.inputs.fixed_costs ?? 0) + " Р"}
+                                                        {numberWithSpaces(model.inputs.fixed_cost ?? 0) + " Р"}
                                                     </label>
                                                 </div>
                                             </div>

@@ -57,28 +57,23 @@ pub fn get_current_model(app_state: State<Mutex<AppState>>) -> Result<ResponseUn
 
 #[tauri::command]
 pub fn create_new_model(dto: RequestCreateModel, app_state: State<Mutex<AppState>>)
-    -> Result<ResponseUnitModel, String> {
+    -> Result<String, String> {
     // Проверка полей и создание модели
-    let mut model = match dto.business_type{
-        BusinessType::SaaS => UnitModel::create_saas(dto.name, SaaSInputs {
-            cac: dto.inputs.cac,
-            margin: dto.inputs.margin,
-            time_horizon: match dto.inputs.time_horizon {
-                0 => 24,
-                t => t
-            },
-            arpu: match dto.inputs.arpu {
-                Some(a) => a,
-                None => return Err(Error::from(ModelError::ArpuNotFound).message)
-            },
-            churn_rate: match dto.inputs.churn_rate {
-                Some(a) => a,
-                None => return Err(Error::from(ModelError::ChurnRateNotFound).message)
-            },
-            fixed_cost: dto.inputs.fixed_cost,
-            expansion_revenue: dto.inputs.expansion_revenue,
-        }),
-        BusinessType::Ecommerce => UnitModel::create_ecom(dto.name, EcomInputs {
+    let mut model = match dto.business_type {
+        BusinessType::SaaS => {
+            UnitModel::create_saas(dto.name,
+                SaaSInputs {
+                    cac: dto.inputs.cac,
+                    margin: dto.inputs.margin,
+                    time_horizon: dto.inputs.time_horizon,
+                    arpu: dto.inputs.arpu,
+                    churn_rate: dto.inputs.churn_rate,
+                    fixed_cost: Some(dto.inputs.fixed_cost),
+                    expansion_revenue: Some(dto.inputs.expansion_revenue)
+                }
+            )
+        },
+        /*BusinessType::Ecommerce => UnitModel::create_ecom(dto.name, EcomInputs {
             cac: dto.inputs.cac,
             margin: dto.inputs.margin,
             time_horizon: match dto.inputs.time_horizon {
@@ -124,7 +119,7 @@ pub fn create_new_model(dto: RequestCreateModel, app_state: State<Mutex<AppState
             },
             fixed_cost: dto.inputs.fixed_cost,
             expansion_revenue: dto.inputs.expansion_revenue,
-        }),
+        }),*/
         _ => return Err(Error::from(ModelError::BusinessTypeNotSet).message)
     };
 
@@ -139,7 +134,7 @@ pub fn create_new_model(dto: RequestCreateModel, app_state: State<Mutex<AppState
     let mut state = app_state.lock().unwrap();
     state.current_model = model.clone();
 
-    Ok(model.to_dto())
+    Ok(String::from("success"))
 }
 
 #[tauri::command]
