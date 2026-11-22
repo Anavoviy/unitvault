@@ -1,4 +1,5 @@
-import {CalculateMetrics} from "./calculate_metrics.ts";
+import {CalculateMetrics, MetricStatus} from "./calculate_metrics.ts";
+import {DTOModelInputs, ModelInputs} from "./model_inputs.ts";
 
 export enum BusinessType {
     SaaS = 0,
@@ -12,6 +13,16 @@ export type UnitModel = {
     name: string,
     business_type: BusinessType,
     inputs: ModelInputs,
+    calculated: CalculateMetrics,
+    created_at: number,
+    updated_at: number
+}
+
+export type DTOUnitModel = {
+    id: string,
+    name: string,
+    business_type: BusinessType,
+    inputs: DTOModelInputs,
     calculated: CalculateMetrics,
     created_at: number,
     updated_at: number
@@ -33,11 +44,23 @@ export function dflt(){
 
     }
     let calculated: CalculateMetrics = {
-        break_even_point: 0,
+
+        break_even_point: {
+            value: 0,
+            status: MetricStatus.Info
+        },
         ltv: 0,
-        ltv_cac_ratio: 0,
-        payback_period: 0,
-        nrr: null
+        ltv_cac: {
+            value: 0,
+            status: MetricStatus.Info
+        },
+        payback_period: {
+            value: 0,
+            status: MetricStatus.Info
+        },
+        nrr: null,
+
+        ltv_accumulation: [], retention_curve: [{shift: 1, value: 1}], sensitivity_analysis: []
     }
 
     let model: UnitModel = {

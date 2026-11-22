@@ -4,6 +4,7 @@ use crate::error_handler::Error;
 use tauri::{App, AppHandle, Runtime, State};
 use std::sync::Mutex;
 use rust_decimal::Decimal;
+use rust_decimal::prelude::ToPrimitive;
 use rust_decimal_macros::dec;
 use tauri_plugin_dialog::DialogExt;
 use crate::AppState;
@@ -65,7 +66,7 @@ pub fn create_new_model(dto: RequestCreateModel, app_state: State<Mutex<AppState
                 SaaSInputs {
                     cac: dto.inputs.cac,
                     margin: dto.inputs.margin,
-                    time_horizon: dto.inputs.time_horizon,
+                    time_horizon: dto.inputs.time_horizon.to_u8().unwrap(),
                     arpu: dto.inputs.arpu,
                     churn_rate: dto.inputs.churn_rate,
                     fixed_cost: Some(dto.inputs.fixed_cost),

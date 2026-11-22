@@ -3,19 +3,17 @@ import {openUrl} from "@tauri-apps/plugin-opener";
 import {createSignal, Match, Switch} from "solid-js";
 import {createStore} from "solid-js/store";
 import {BusinessType, dflt, UnitModel} from "../lib/models/unitmodel.ts";
-import {CalculateMetrics} from "../lib/models/calculate_metrics.ts";
 import {RequestCreateModel} from "../lib/models/create_model_data.ts";
 import {invoke} from "@tauri-apps/api/core";
+import Container from "../ui/container.tsx";
+import numberWithSpaces from "../lib/tools/number_with_space.ts";
+import {MetricKey} from "../lib/ui/types.ts";
 
-function numberWithSpaces(x: number): string {
-  return x.toFixed(0).replace(/\B(?=(\d{3})+(?!\d))/g, " ");
-}
 
 export default function Create() {
     const navigate = useNavigate();
 
     const [model, setModel] = createStore<UnitModel>(dflt());
-    const [name, setName] = createSignal("");
     const [type, setType] = createSignal(0);
 
     const [isOptional, setIsOptional] = createSignal(false);
@@ -269,6 +267,99 @@ export default function Create() {
         }
     }
 
+    // Select AOV
+    const [aovProgress, setAovProgress] = createSignal(model.inputs.aov ? Math.sqrt(model.inputs.aov / 100) : 0);
+    let progressAov: HTMLDivElement | undefined;
+    let inputRangeAov: HTMLInputElement | undefined;
+    let changeAov = (event: InputEvent) => {
+        let value = event.currentTarget.value;
+        if (progressAov) {
+            progressAov.style.width = `${value}%`;
+            setAovProgress(value);
+        }
+
+        setModel("inputs", "aov", Math.trunc(value * 100 * value));
+
+    }
+    let inputAov = (event: InputEvent) => {
+        let aov = Number(event.currentTarget.value);
+
+        if(aov < 0 || aov > 1000000) {
+
+        }
+        else {
+            let value = Math.sqrt(aov / 100);
+
+            if (progressAov && inputRangeAov) {
+                progressAov.style.width = `${value}%`;
+                setAovProgress(value);
+                inputRangeAov.value = `${value}`;
+            }
+
+            setModel("inputs", "aov", aov);
+        }
+    }
+
+    // Select Take Rate
+    let progressTakerate: HTMLDivElement | undefined;
+    let inputRangeTakerate: HTMLInputElement | undefined;
+    let changeTakerate = (event: InputEvent) => {
+        let value = event.currentTarget.value;
+        if (progressTakerate) {
+            progressTakerate.style.width = `${value}%`;
+        }
+
+        setModel("inputs", "take_rate", value);
+
+    }
+    let inputTakerate = (event: InputEvent) => {
+        let takeRate = Number(event.currentTarget.value);
+
+        if(takeRate < 0 || takeRate > 100) {
+
+        }
+        else {
+            if (progressTakerate && inputRangeTakerate) {
+                progressTakerate.style.width = `${takeRate}%`;
+                inputRangeTakerate.value = `${takeRate}`;
+            }
+
+            setModel("inputs", "take_rate", takeRate);
+        }
+    }
+
+    // Select Purchase Frequency
+    const [purchaseFrequencyProgress, setPurchaseFrequencyProgress] = createSignal(model.inputs.purchase_frequency);
+    let progressPurchaseFrequency: HTMLDivElement | undefined;
+    let inputRangePurchaseFrequency: HTMLInputElement | undefined;
+    let inputPurchaseFrequency = (event: InputEvent) => {
+        let purchase_frequency = Number(event.currentTarget.value);
+
+        if(purchase_frequency < 0 || purchase_frequency > 100) {
+
+        }
+        else {
+            let value = purchase_frequency;
+
+            if (progressPurchaseFrequency && inputRangePurchaseFrequency) {
+                progressPurchaseFrequency.style.width = `${(value)}%`;
+                setPurchaseFrequencyProgress((value * 1.667));
+                inputRangePurchaseFrequency.value = `${value}`;
+            }
+
+            setModel("inputs", "purchase_frequency", purchase_frequency);
+        }
+    }
+    let changePurchaseFrequency = (event: InputEvent) => {
+        let value = event.currentTarget.value;
+        if (progressPurchaseFrequency) {
+            progressPurchaseFrequency.style.width = `${value}%`;
+            setPurchaseFrequencyProgress(value);
+        }
+
+        setModel("inputs", "purchase_frequency", value);
+
+    }
 
     let createNewModel = () => {
         switch (model.business_type) {
@@ -295,6 +386,7 @@ export default function Create() {
                     .then(r => {
                         if(r === "success") {
                             console.log("create success!!!");
+                            navigate("/main");
                         }
                     }).catch(e => {
                         console.error(e)
@@ -308,402 +400,712 @@ export default function Create() {
                 break;
         }
     }
+    let widthFromValue = (metric: MetricKey, value: number)=> {
+        if(metric == "cac")
+            return Math.sqrt(value / 10);
+        else if (metric == "time_horizon")
+            return value * 1.666;
+        else if (metric == "arpu" || metric == "aov" || metric == "fixed_cost" )
+            return Math.sqrt(value / 100);
+        else
+            return value;
+    }
+    let getInputAndProgressForMetric = (metric: MetricKey) => {
+        switch (metric) {
+            case "cac": return [inputRangeCac, progressCac]; break;
+            case "arpu": return [inputRangeArpu, progressArpu]; break;
+            case "margin": return [inputRangeMargin, progressMargin]; break;
+            case "churn_rate": return [inputRangeChurnrate, progressChurnrate]; break;
+            case "time_horizon": return [inputRangeTimeHorizons, progressTimeHorizons]; break;
+            case "fixed_cost": return [inputRangeFixedCost, progressFixedCost]; break;
+            case "expansion_revenue": return [inputRangeExpRevenue, progressExpRevenue]; break;
+            case "discount_rate": return [inputRangeDiscountRate, progressDiscountRate]; break;
+            case "aov": return [inputRangeAov, progressAov, setAovProgress]; break;
+            case "take_rate": return [inputRangeTakerate, progressTakerate]; break;
+            case "purchase_frequency": return [inputRangePurchaseFrequency, progressPurchaseFrequency]; break;
+        }
 
+        return undefined;
+    }
+
+    let reloadMetricUI = (metric: MetricKey, value: number) => {
+        let width = widthFromValue(metric, value);
+        let uiEls = getInputAndProgressForMetric(metric);
+
+        if(uiEls) {
+            if (metric == "time_horizon")
+                uiEls[0].value = `${value}`;
+            else
+                uiEls[0].value = `${width}`;
+
+            uiEls[1].style.width = `${width}%`;
+        }
+
+    }
+
+    let reloadUIMetrics = () => {
+        reloadMetricUI("cac", model.inputs.cac);
+        reloadMetricUI("margin", model.inputs.margin);
+        reloadMetricUI("arpu", model.inputs.arpu);
+        reloadMetricUI("churn_rate", model.inputs.churn_rate);
+        reloadMetricUI("time_horizon", model.inputs.time_horizon);
+        reloadMetricUI("fixed_cost", model.inputs.fixed_cost);
+        reloadMetricUI("expansion_revenue", model.inputs.expansion_revenue);
+        reloadMetricUI("discount_rate", model.inputs.discount_rate);
+        reloadMetricUI("aov", model.inputs.aov);
+        reloadMetricUI("take_rate", model.inputs.take_rate);
+        reloadMetricUI("purchase_frequency", model.inputs.purchase_frequency);
+    }
 
 
     return (
-        <div class="text-body flex flex-col min-w-screen min-h-screen h-screen bg-primary text-txtprimary p-10 ">
-            <A href="/" class="group self-start flex items-center gap-1.5">
-                <div class="w-6 h-6 relative">   
-                    <img src="./src/assets/left_arrow.png" 
-                        class="absolute w-6 h-6 duration-250 opacity-100 group-hover:opacity-0"/>
-                    <img src="./src/assets/accent_left_arrow.png"
-                        class="absolute w-6 h-6 duration-250 opacity-0 group-hover:opacity-100"/>
-                </div>
-                <p class="duration-250 group-hover:text-accent">Назад</p>
-            </A>
-            <main class="flex flex-col max-w-300 h-full mx-auto justify-around">
-                <h1>✨ Новая модель</h1>
- 
-                <form class="flex flex-col" > 
-                    <div class="flex justify-between flex-wrap transition-all duration-250">
-                        <div class="flex flex-col w-[48%]">
-                            <label class="text-h3">Название модели</label>
-                            <input class="min-w-100 w-full border px-3 py-2 rounded-[10px] placeholder:text-h2 placeholder:text-white placeholder:font-semibold placeholder:text-center text-center font-semibold focus:border-accent ring-0" value={name()} onInput={(e) => setName(e.target.value)}/>
-                        </div>
-                        <div class="flex flex-col w-[48%] align-top">
-                            <label class="text-h3">Тип модели</label>
-                            <div class="flex justify-between min-w-100 gap-4">
-                                <button onClick={(e) => selectType(e, 0)}
-                                 class={"duration-250 bg-secondary p-2 min-w-22 w-full border rounded-[10px] " + (type() == 0 ? "border-accent text-accent" : "  ")}>SaaS</button>
-                                <button onClick={(e) => selectType(e, 1)}
-                                 class={"duration-250 bg-secondary p-2 w-full min-w-22 border rounded-[10px] " + (type() == 1 ? "border-accent text-accent" : "  ")}>E-com</button>
-                                <button onClick={(e) => selectType(e, 2)}
-                                 class={"duration-250 bg-secondary p-2 w-full min-w-22 border rounded-[10px] " + (type() == 2 ? "border-accent text-accent" : "  ")}>Market</button>
-                                <button onClick={(e) => selectType(e, 3)}
-                                 class={"duration-250 bg-secondary p-2 w-full min-w-22 border rounded-[10px] " + (type() == 3 ? "border-accent text-accent" : "  ")}>Custom</button>
-                            </div>
-                        </div>
-                        <div class="w-full my-12 h-0.5 bg-white overflow-y-visible relative flex">
-                            <div class="w-1/2 flex justify-end">
-                                <h4 class={"duration-250 -mt-2.5 text-center w-max bg-primary px-2 hover:text-accent-hover " + (!isOptional() ? "text-accent" : "")}
-                                    onClick={() => setIsOptional(false)}>Базовые параметры</h4>
-                            </div>
-                            <div class="w-1/2">
-                                <h4 class={" duration-250 -mt-2.5 text-center w-max bg-primary px-2 hover:text-accent-hover " + (isOptional() ? "text-accent" : "")}
-                                    onClick={() => setIsOptional(true)}>Дополнительные параметры</h4>
-                            </div>
-                        </div>
-
-                        <Switch>
-                            <Match when={!isOptional()}>
-                                <Switch>
-                                    <Match when={type() == 0}>
-                                        {/*CAC */}
-                                        <div class="w-[48%] relative">
-                                            <div class="flex justify-between">
-                                                <label class="my-auto">CAC (Стоимость привлечения)</label>
-                                                <div class="w-1/3 h-9 bg-secondary rounded-[10px] text-center relative focus-within:[&>label]:z-0 focus-within:[&>input]:z-10">
-                                                    <input
-                                                        id="cac-input"
-                                                        class="absolute inset-0 w-full h-full text-center bg-secondary rounded-[10px] z-0 focus:outline-none focus:ring-2 focus:ring-accent duration-250"
-                                                        value={model.inputs.cac}
-                                                        onInput={(e) => inputCac(e)}
-                                                    />
-                                                    <label
-                                                        for="cac-input"
-                                                        class="absolute inset-0 flex items-center justify-center z-10 bg-secondary rounded-[10px] pointer-events-none cursor-text duration-250"
-                                                    >
-                                                        {numberWithSpaces(model.inputs.cac) + " Р"}
-                                                    </label>
-                                                </div>
-                                            </div>
-                                            <div class="relative w-full h-2 mt-2 mb-1">
-                                                <div
-                                                    class="absolute top-0 left-0 h-2 bg-accent rounded-l-lg z-10 "
-                                                    ref={progressCac}
-                                                    style={`width: calc(${cacProgress()}%)`}
-                                                />
-                                                <div class="absolute inset-0 w-full h-2 rounded-lg appearance-none cursor-pointer bg-secondary z-0"/>
-                                                <input
-                                                    step={0.01}
-                                                    type="range"
-                                                    ref={inputRangeCac}
-                                                    min="0"
-                                                    max="100"
-                                                    value="22.36"
-                                                    class="absolute inset-0 w-full h-2 rounded-lg appearance-none cursor-pointer bg-transparent z-20"
-                                                    onInput={changeCac}
-                                                />
-                                            </div>
-                                            <p class="w-full text-end">100 000</p>
-                                        </div>
-
-                                        {/*ARPU */}
-                                        <div class="w-[48%] relative">
-                                            <div class="flex justify-between">
-                                                <label class="my-auto">ARPU (Средний доход с пользователя)</label>
-                                                <div class="w-1/3 h-9 bg-secondary rounded-[10px] text-center relative focus-within:[&>label]:z-0 focus-within:[&>input]:z-10">
-                                                    <input
-                                                        id="arpu-input"
-                                                        class="absolute inset-0 w-full h-full text-center bg-secondary rounded-[10px] z-0 focus:outline-none focus:ring-2 focus:ring-accent duration-250"
-                                                        value={model.inputs.arpu ?? 0}
-                                                        onInput={(e) => inputArpu(e)}
-                                                    />
-                                                    <label
-                                                        for="arpu-input"
-                                                        class="absolute inset-0 flex items-center justify-center z-10 bg-secondary rounded-[10px] pointer-events-none cursor-text duration-250"
-                                                    >
-                                                        {numberWithSpaces(model.inputs.arpu ?? 0) + " Р"}
-                                                    </label>
-                                                </div>
-                                            </div>
-                                            <div class="relative w-full h-2 mt-2 mb-1">
-                                                <div
-                                                    class="absolute top-0 left-0 h-2 bg-accent rounded-l-lg z-10 "
-                                                    ref={progressArpu}
-                                                    style={`width: calc(${arpuProgress()}%)`}
-                                                />
-                                                <div class="absolute inset-0 w-full h-2 rounded-lg appearance-none cursor-pointer bg-secondary z-0"/>
-                                                <input
-                                                    step={0.01}
-                                                    type="range"
-                                                    ref={inputRangeArpu}
-                                                    min="0"
-                                                    max="100"
-                                                    value="1"
-                                                    class="absolute inset-0 w-full h-2 rounded-lg appearance-none cursor-pointer bg-transparent z-20"
-                                                    onInput={changeArpu}
-                                                />
-                                            </div>
-                                            <p class="w-full text-end">1 000 000</p>
-                                        </div>
-
-                                        {/*Margin */}
-                                        <div class="w-[48%] relative mt-5">
-                                            <div class="flex justify-between">
-                                                <label class="my-auto">Margin (Маржинальность)</label>
-                                                <div class="w-1/3 h-9 bg-secondary rounded-[10px] text-center relative focus-within:[&>label]:z-0 focus-within:[&>input]:z-10">
-                                                    <input
-                                                        id="margin-input"
-                                                        class="absolute inset-0 w-full h-full text-center bg-secondary rounded-[10px] z-0 focus:outline-none focus:ring-2 focus:ring-accent duration-250"
-                                                        value={model.inputs.margin}
-                                                        onInput={(e) => inputMargin(e)}
-                                                    />
-                                                    <label
-                                                        for="arpu-input"
-                                                        class="absolute inset-0 flex items-center justify-center z-10 bg-secondary rounded-[10px] pointer-events-none cursor-text duration-250"
-                                                    >
-                                                        {model.inputs.margin + " %"}
-                                                    </label>
-                                                </div>
-                                            </div>
-                                            <div class="relative w-full h-2 mt-2 mb-1">
-                                                <div
-                                                    class="absolute top-0 left-0 h-2 bg-accent rounded-l-lg z-10 "
-                                                    ref={progressMargin}
-                                                    style={`width: ${model.inputs.margin}%`}
-                                                />
-                                                <div class="absolute inset-0 w-full h-2 rounded-lg appearance-none cursor-pointer bg-secondary z-0"/>
-                                                <input
-                                                    type="range"
-                                                    ref={inputRangeMargin}
-                                                    min="0"
-                                                    max="100"
-                                                    value="15"
-                                                    class="absolute inset-0 w-full h-2 rounded-lg appearance-none cursor-pointer bg-transparent z-20"
-                                                    onInput={changeMargin}
-                                                />
-                                            </div>
-                                            <p class="w-full text-end">100%</p>
-                                        </div>
-
-                                        {/*Churn Rate */}
-                                        <div class="w-[48%] relative mt-5">
-                                            <div class="flex justify-between">
-                                                <label class="my-auto">Churn Rate (Отток)</label>
-                                                <div class="w-1/3 h-9 bg-secondary rounded-[10px] text-center relative focus-within:[&>label]:z-0 focus-within:[&>input]:z-10">
-                                                    <input
-                                                        id="churnrate-input"
-                                                        class="absolute inset-0 w-full h-full text-center bg-secondary rounded-[10px] z-0 focus:outline-none focus:ring-2 focus:ring-accent duration-250"
-                                                        value={model.inputs.churn_rate ?? 0}
-                                                        onInput={(e) => inputChurnrate(e)}
-                                                    />
-                                                    <label
-                                                        for="churnrate-input"
-                                                        class="absolute inset-0 flex items-center justify-center z-10 bg-secondary rounded-[10px] pointer-events-none cursor-text duration-250"
-                                                    >
-                                                        {(model.inputs.churn_rate ?? "0") + " %"}
-                                                    </label>
-                                                </div>
-                                            </div>
-                                            <div class="relative w-full h-2 mt-2 mb-1">
-                                                <div
-                                                    class="absolute top-0 left-0 h-2 bg-accent rounded-l-lg z-10 "
-                                                    ref={progressChurnrate}
-                                                    style={`width: ${model.inputs.churn_rate ?? 0}%`}
-                                                />
-                                                <div class="absolute inset-0 w-full h-2 rounded-lg appearance-none cursor-pointer bg-secondary z-0"/>
-                                                <input
-                                                    type="range"
-                                                    ref={inputRangeChurnrate}
-                                                    min="0"
-                                                    max="100"
-                                                    value="4"
-                                                    class="absolute inset-0 w-full h-2 rounded-lg appearance-none cursor-pointer bg-transparent z-20"
-                                                    onInput={changeChurnrate}
-                                                />
-                                            </div>
-                                            <p class="w-full text-end">100%</p>
-                                        </div>
-                                    </Match>
-                                </Switch>
-                            </Match>
-                            <Match when={isOptional()}>
-                                <Switch>
-                                    <Match when={type() == 0}>
-                                        {/*Time Horizons*/}
-                                        <div class="w-[48%] relative">
-                                            <div class="flex justify-between">
-                                                <label class="my-auto">Горизонт планирования</label>
-                                                <div class="w-1/3 h-9 bg-secondary rounded-[10px] text-center relative focus-within:[&>label]:z-0 focus-within:[&>input]:z-10">
-                                                    <input
-                                                        id="time-horizons-input"
-                                                        class="absolute inset-0 w-full h-full text-center bg-secondary rounded-[10px] z-0 focus:outline-none focus:ring-2 focus:ring-accent duration-250"
-                                                        value={model.inputs.time_horizon}
-                                                        onInput={(e) => inputTimeHorizons(e)}
-                                                    />
-                                                    <label
-                                                        for="time-horizons-input"
-                                                        class="absolute inset-0 flex items-center justify-center z-10 bg-secondary rounded-[10px] pointer-events-none cursor-text duration-250"
-                                                    >
-                                                        {model.inputs.time_horizon + " мес."}
-                                                    </label>
-                                                </div>
-                                            </div>
-                                            <div class="relative w-full h-2 mt-2 mb-1">
-                                                <div
-                                                    class="absolute top-0 left-0 h-2 bg-accent rounded-l-lg z-10 "
-                                                    ref={progressTimeHorizons}
-                                                    style={`width: calc(${timeHorizonsProgress()}%)`}
-                                                />
-                                                <div
-                                                    class="absolute inset-0 w-full h-2 rounded-lg appearance-none cursor-pointer bg-secondary z-0"/>
-                                                <input
-                                                    step={1}
-                                                    type="range"
-                                                    ref={inputRangeTimeHorizons}
-                                                    min="0"
-                                                    max="60"
-                                                    value="24"
-                                                    class="absolute inset-0 w-full h-2 rounded-lg appearance-none cursor-pointer bg-transparent z-20"
-                                                    onInput={changeTimeHorizons}
-                                                />
-                                            </div>
-                                            <p class="w-full text-end">60</p>
-                                        </div>
-
-                                        {/*Fixed Costs*/}
-                                        <div class="w-[48%] relative">
-                                            <div class="flex justify-between">
-                                                <label class="my-auto">Постоянные расходы</label>
-                                                <div class="w-1/3 h-9 bg-secondary rounded-[10px] text-center relative focus-within:[&>label]:z-0 focus-within:[&>input]:z-10">
-                                                    <input
-                                                        id="fixed-costs-input"
-                                                        class="absolute inset-0 w-full h-full text-center bg-secondary rounded-[10px] z-0 focus:outline-none focus:ring-2 focus:ring-accent duration-250"
-                                                        value={model.inputs.fixed_cost ?? 0}
-                                                        onInput={(e) => inputFixedCost(e)}
-                                                    />
-                                                    <label
-                                                        for="fixed-costs-input"
-                                                        class="absolute inset-0 flex items-center justify-center z-10 bg-secondary rounded-[10px] pointer-events-none cursor-text duration-250"
-                                                    >
-                                                        {numberWithSpaces(model.inputs.fixed_cost ?? 0) + " Р"}
-                                                    </label>
-                                                </div>
-                                            </div>
-                                            <div class="relative w-full h-2 mt-2 mb-1">
-                                                <div
-                                                    class="absolute top-0 left-0 h-2 bg-accent rounded-l-lg z-10 "
-                                                    ref={progressFixedCost}
-                                                    style={`width: calc(${fixedCostProgress()}%)`}
-                                                />
-                                                <div
-                                                    class="absolute inset-0 w-full h-2 rounded-lg appearance-none cursor-pointer bg-secondary z-0"/>
-                                                <input
-                                                    step={0.01}
-                                                    type="range"
-                                                    ref={inputRangeFixedCost}
-                                                    min="0"
-                                                    max="100"
-                                                    value="1"
-                                                    class="absolute inset-0 w-full h-2 rounded-lg appearance-none cursor-pointer bg-transparent z-20"
-                                                    onInput={changeFixedCost}
-                                                />
-                                            </div>
-                                            <p class="w-full text-end">1 000 000</p>
-                                        </div>
-
-                                        {/*Expansion Revenue */}
-                                        <div class="w-[48%] relative mt-5">
-                                            <div class="flex justify-between">
-                                                <label class="my-auto">Доп. выручка от существующих клиентов</label>
-                                                <div class="w-1/3 h-9 bg-secondary rounded-[10px] text-center relative focus-within:[&>label]:z-0 focus-within:[&>input]:z-10">
-                                                    <input
-                                                        id="exp-revenue-input"
-                                                        class="absolute inset-0 w-full h-full text-center bg-secondary rounded-[10px] z-0 focus:outline-none focus:ring-2 focus:ring-accent duration-250"
-                                                        value={model.inputs.expansion_revenue ?? 0}
-                                                        onInput={(e) => inputExpRevenue(e)}
-                                                    />
-                                                    <label
-                                                        for="exp-revenue-input"
-                                                        class="absolute inset-0 flex items-center justify-center z-10 bg-secondary rounded-[10px] pointer-events-none cursor-text duration-250"
-                                                    >
-                                                        {(model.inputs.expansion_revenue ?? "0") + " %"}
-                                                    </label>
-                                                </div>
-                                            </div>
-                                            <div class="relative w-full h-2 mt-2 mb-1">
-                                                <div
-                                                    class="absolute top-0 left-0 h-2 bg-accent rounded-l-lg z-10 "
-                                                    ref={progressExpRevenue}
-                                                    style={`width: ${model.inputs.expansion_revenue ?? 0}%`}
-                                                />
-                                                <div class="absolute inset-0 w-full h-2 rounded-lg appearance-none cursor-pointer bg-secondary z-0"/>
-                                                <input
-                                                    type="range"
-                                                    ref={inputRangeExpRevenue}
-                                                    min="0"
-                                                    max="100"
-                                                    value="0"
-                                                    class="absolute inset-0 w-full h-2 rounded-lg appearance-none cursor-pointer bg-transparent z-20"
-                                                    onInput={changeExpRevenue}
-                                                />
-                                            </div>
-                                            <p class="w-full text-end">100%</p>
-                                        </div>
-
-                                        {/*Discount Revenue */}
-                                        <div class="w-[48%] relative mt-5">
-                                            <div class="flex justify-between">
-                                                <label class="my-auto">Ставка дисконтирования</label>
-                                                <div class="w-1/3 h-9 bg-secondary rounded-[10px] text-center relative focus-within:[&>label]:z-0 focus-within:[&>input]:z-10">
-                                                    <input
-                                                        id="discount-rate-input"
-                                                        class="absolute inset-0 w-full h-full text-center bg-secondary rounded-[10px] z-0 focus:outline-none focus:ring-2 focus:ring-accent duration-250"
-                                                        value={model.inputs.discount_rate ?? 0}
-                                                        onInput={(e) => inputDiscountRate(e)}
-                                                    />
-                                                    <label
-                                                        for="discount-rate-input"
-                                                        class="absolute inset-0 flex items-center justify-center z-10 bg-secondary rounded-[10px] pointer-events-none cursor-text duration-250"
-                                                    >
-                                                        {(model.inputs.discount_rate ?? "0") + " %"}
-                                                    </label>
-                                                </div>
-                                            </div>
-                                            <div class="relative w-full h-2 mt-2 mb-1">
-                                                <div
-                                                    class="absolute top-0 left-0 h-2 bg-accent rounded-l-lg z-10 "
-                                                    ref={progressDiscountRate}
-                                                    style={`width: ${model.inputs.discount_rate ?? 0}%`}
-                                                />
-                                                <div class="absolute inset-0 w-full h-2 rounded-lg appearance-none cursor-pointer bg-secondary z-0"/>
-                                                <input
-                                                    type="range"
-                                                    ref={inputRangeDiscountRate}
-                                                    min="0"
-                                                    max="100"
-                                                    value="0"
-                                                    class="absolute inset-0 w-full h-2 rounded-lg appearance-none cursor-pointer bg-transparent z-20"
-                                                    onInput={changeDiscountRate}
-                                                />
-                                            </div>
-                                            <p class="w-full text-end">100%</p>
-                                        </div>
-                                    </Match>
-                                </Switch>
-                            </Match>
-                        </Switch>
-
-
+        <div class="min-w-screen min-h-screen h-screen w-screen bg-primary text-txtprimary">
+            <Container class="flex flex-col">
+                <A href="/" class="group self-start flex items-center gap-1.5">
+                    <div class="w-6 h-6 relative">
+                        <img src="./src/assets/left_arrow.png"
+                            class="absolute w-6 h-6 duration-250 opacity-100 group-hover:opacity-0"/>
+                        <img src="./src/assets/accent_left_arrow.png"
+                            class="absolute w-6 h-6 duration-250 opacity-0 group-hover:opacity-100"/>
                     </div>
-                </form>
+                    <p class="duration-250 group-hover:text-accent">Назад</p>
+                </A>
+                <main class="flex flex-col max-w-300 h-full mx-auto justify-around">
+                    <h1>✨ Новая модель</h1>
 
-                <button
-                    class="mt-6 self-center bg-secondary py-5 px-14 rounded-[10px] text-center text-h3 duration-250 hover:bg-tertiary w-127.5"
-                    onClick={() => createNewModel()}>Создать модель
-                </button>
-            </main>
-            <footer class="mt-auto w-full flex justify-center">
-                <button class="font-medium hover:text-accent duration-250"
-                        onClick={
-                            async () =>
-                                await openUrl("https://github.com/Anavoviy")
-                        }>
-                    Developed by Anavoviy
-                </button>
-            </footer>
+                    <form class="flex flex-col" >
+                        <div class="flex justify-between flex-wrap transition-all duration-250">
+                            <div class="flex flex-col w-[48%]">
+                                <label class="text-h3">Название модели</label>
+                                <input class="min-w-100 w-full border px-3 py-2 rounded-[10px] placeholder:text-h2 placeholder:text-white placeholder:font-semibold placeholder:text-center text-center font-semibold focus:border-accent ring-0" value={model.name} onInput={(e) => setModel("name", e.target.value)}/>
+                            </div>
+                            <div class="flex flex-col w-[48%] align-top">
+                                <label class="text-h3">Тип модели</label>
+                                <div class="flex justify-between min-w-100 gap-4">
+                                    <button onClick={(e) => selectType(e, 0)}
+                                     class={"duration-250 bg-secondary p-2 min-w-22 w-full border rounded-[10px] " + (type() == 0 ? "border-accent text-accent" : "  ")}>SaaS</button>
+                                    <button onClick={(e) => selectType(e, 1)}
+                                     class={"duration-250 bg-secondary p-2 w-full min-w-22 border rounded-[10px] " + (type() == 1 ? "border-accent text-accent" : "  ")}>E-com</button>
+                                    <button onClick={(e) => selectType(e, 2)}
+                                     class={"duration-250 bg-secondary p-2 w-full min-w-22 border rounded-[10px] " + (type() == 2 ? "border-accent text-accent" : "  ")}>Market</button>
+                                    <button onClick={(e) => selectType(e, 3)}
+                                     class={"duration-250 bg-secondary p-2 w-full min-w-22 border rounded-[10px] " + (type() == 3 ? "border-accent text-accent" : "  ")}>Custom</button>
+                                </div>
+                            </div>
+                            <div class="w-full my-12 h-0.5 bg-white overflow-y-visible relative flex">
+                                <div class="w-1/2 flex justify-end">
+                                    <h4 class={"duration-250 -mt-2.5 text-center w-max bg-primary px-2 hover:text-accent-hover " + (!isOptional() ? "text-accent" : "")}
+                                        onClick={() => {
+                                                setIsOptional(false);
+                                                reloadUIMetrics();
+                                            }
+                                        }>Базовые параметры</h4>
+                                </div>
+                                <div class="w-1/2">
+                                    <h4 class={" duration-250 -mt-2.5 text-center w-max bg-primary px-2 hover:text-accent-hover " + (isOptional() ? "text-accent" : "")}
+                                        onClick={() => {
+                                                setIsOptional(true);
+                                                reloadUIMetrics();
+                                            }
+                                        }>Дополнительные параметры</h4>
+                                </div>
+                            </div>
+
+                            <Switch>
+                                <Match when={!isOptional()}>
+
+                                    {/*CAC */}
+                                    <div class="w-[48%] relative">
+                                        <div class="flex justify-between">
+                                            <label class="my-auto">CAC (Стоимость привлечения)</label>
+                                            <div class="w-1/3 h-9 bg-secondary rounded-[10px] text-center relative focus-within:[&>label]:z-0 focus-within:[&>input]:z-10">
+                                                <input
+                                                    id="cac-input"
+                                                    class="absolute inset-0 w-full h-full text-center bg-secondary rounded-[10px] z-0 focus:outline-none focus:ring-2 focus:ring-accent duration-250"
+                                                    value={model.inputs.cac}
+                                                    onInput={(e) => inputCac(e)}
+                                                />
+                                                <label
+                                                    for="cac-input"
+                                                    class="absolute inset-0 flex items-center justify-center z-10 bg-secondary rounded-[10px] pointer-events-none cursor-text duration-250"
+                                                >
+                                                    {numberWithSpaces(model.inputs.cac) + " Р"}
+                                                </label>
+                                            </div>
+                                        </div>
+                                        <div class="relative w-full h-2 mt-2 mb-1">
+                                            <div
+                                                class="absolute top-0 left-0 h-2 bg-accent rounded-l-lg z-10 "
+                                                ref={progressCac}
+                                                style={`width: calc(${cacProgress()}%)`}
+                                            />
+                                            <div class="absolute inset-0 w-full h-2 rounded-lg appearance-none cursor-pointer bg-secondary z-0"/>
+                                            <input
+                                                step={0.01}
+                                                type="range"
+                                                ref={inputRangeCac}
+                                                min="0"
+                                                max="100"
+                                                value="22.36"
+                                                class="absolute inset-0 w-full h-2 rounded-lg appearance-none cursor-pointer bg-transparent z-20"
+                                                onInput={changeCac}
+                                            />
+                                        </div>
+                                        <p class="w-full text-end">100 000</p>
+                                    </div>
+
+                                    {/*Margin */}
+                                    <div class="w-[48%] relative">
+                                        <div class="flex justify-between">
+                                            <label class="my-auto">Margin (Маржинальность)</label>
+                                            <div class="w-1/3 h-9 bg-secondary rounded-[10px] text-center relative focus-within:[&>label]:z-0 focus-within:[&>input]:z-10">
+                                                <input
+                                                    id="margin-input"
+                                                    class="absolute inset-0 w-full h-full text-center bg-secondary rounded-[10px] z-0 focus:outline-none focus:ring-2 focus:ring-accent duration-250"
+                                                    value={model.inputs.margin}
+                                                    onInput={(e) => inputMargin(e)}
+                                                />
+                                                <label
+                                                    for="arpu-input"
+                                                    class="absolute inset-0 flex items-center justify-center z-10 bg-secondary rounded-[10px] pointer-events-none cursor-text duration-250"
+                                                >
+                                                    {model.inputs.margin + " %"}
+                                                </label>
+                                            </div>
+                                        </div>
+                                        <div class="relative w-full h-2 mt-2 mb-1">
+                                            <div
+                                                class="absolute top-0 left-0 h-2 bg-accent rounded-l-lg z-10 "
+                                                ref={progressMargin}
+                                                style={`width: ${model.inputs.margin}%`}
+                                            />
+                                            <div class="absolute inset-0 w-full h-2 rounded-lg appearance-none cursor-pointer bg-secondary z-0"/>
+                                            <input
+                                                type="range"
+                                                ref={inputRangeMargin}
+                                                min="0"
+                                                max="100"
+                                                value="15"
+                                                class="absolute inset-0 w-full h-2 rounded-lg appearance-none cursor-pointer bg-transparent z-20"
+                                                onInput={changeMargin}
+                                            />
+                                        </div>
+                                        <p class="w-full text-end">100%</p>
+                                    </div>
+
+                                    <Switch>
+
+                                        <Match when={type() == 0 || type() == 1}>
+
+                                            {/*ARPU */}
+                                            <div class="w-[48%] relative mt-5">
+                                                <div class="flex justify-between">
+                                                    <label class="my-auto">ARPU (Средний доход с пользователя)</label>
+                                                    <div class="w-1/3 h-9 bg-secondary rounded-[10px] text-center relative focus-within:[&>label]:z-0 focus-within:[&>input]:z-10">
+                                                        <input
+                                                            id="arpu-input"
+                                                            class="absolute inset-0 w-full h-full text-center bg-secondary rounded-[10px] z-0 focus:outline-none focus:ring-2 focus:ring-accent duration-250"
+                                                            value={model.inputs.arpu ?? 0}
+                                                            onInput={(e) => inputArpu(e)}
+                                                        />
+                                                        <label
+                                                            for="arpu-input"
+                                                            class="absolute inset-0 flex items-center justify-center z-10 bg-secondary rounded-[10px] pointer-events-none cursor-text duration-250"
+                                                        >
+                                                            {numberWithSpaces(model.inputs.arpu ?? 0) + " Р"}
+                                                        </label>
+                                                    </div>
+                                                </div>
+                                                <div class="relative w-full h-2 mt-2 mb-1">
+                                                    <div
+                                                        class="absolute top-0 left-0 h-2 bg-accent rounded-l-lg z-10 "
+                                                        ref={progressArpu}
+                                                        style={`width: calc(${arpuProgress()}%)`}
+                                                    />
+                                                    <div class="absolute inset-0 w-full h-2 rounded-lg appearance-none cursor-pointer bg-secondary z-0"/>
+                                                    <input
+                                                        step={0.01}
+                                                        type="range"
+                                                        ref={inputRangeArpu}
+                                                        min="0"
+                                                        max="100"
+                                                        value="1"
+                                                        class="absolute inset-0 w-full h-2 rounded-lg appearance-none cursor-pointer bg-transparent z-20"
+                                                        onInput={changeArpu}
+                                                    />
+                                                </div>
+                                                <p class="w-full text-end">1 000 000</p>
+                                            </div>
+
+
+                                            {/*Churn Rate */}
+                                            <div class="w-[48%] relative mt-5">
+                                                <div class="flex justify-between">
+                                                    <label class="my-auto">Churn Rate (Отток)</label>
+                                                    <div class="w-1/3 h-9 bg-secondary rounded-[10px] text-center relative focus-within:[&>label]:z-0 focus-within:[&>input]:z-10">
+                                                        <input
+                                                            id="churnrate-input"
+                                                            class="absolute inset-0 w-full h-full text-center bg-secondary rounded-[10px] z-0 focus:outline-none focus:ring-2 focus:ring-accent duration-250"
+                                                            value={model.inputs.churn_rate ?? 0}
+                                                            onInput={(e) => inputChurnrate(e)}
+                                                        />
+                                                        <label
+                                                            for="churnrate-input"
+                                                            class="absolute inset-0 flex items-center justify-center z-10 bg-secondary rounded-[10px] pointer-events-none cursor-text duration-250"
+                                                        >
+                                                            {(model.inputs.churn_rate ?? "0") + " %"}
+                                                        </label>
+                                                    </div>
+                                                </div>
+                                                <div class="relative w-full h-2 mt-2 mb-1">
+                                                    <div
+                                                        class="absolute top-0 left-0 h-2 bg-accent rounded-l-lg z-10 "
+                                                        ref={progressChurnrate}
+                                                        style={`width: ${model.inputs.churn_rate ?? 0}%`}
+                                                    />
+                                                    <div class="absolute inset-0 w-full h-2 rounded-lg appearance-none cursor-pointer bg-secondary z-0"/>
+                                                    <input
+                                                        type="range"
+                                                        ref={inputRangeChurnrate}
+                                                        min="0"
+                                                        max="100"
+                                                        value="4"
+                                                        class="absolute inset-0 w-full h-2 rounded-lg appearance-none cursor-pointer bg-transparent z-20"
+                                                        onInput={changeChurnrate}
+                                                    />
+                                                </div>
+                                                <p class="w-full text-end">100%</p>
+                                            </div>
+                                        </Match>
+                                        <Match when={type() === 2}>
+                                            {/*AOV */}
+                                            <div class="w-[48%] relative mt-5">
+                                                <div class="flex justify-between">
+                                                    <label class="my-auto">AOV (Средний доход с покупки )</label>
+                                                    <div class="w-1/3 h-9 bg-secondary rounded-[10px] text-center relative focus-within:[&>label]:z-0 focus-within:[&>input]:z-10">
+                                                        <input
+                                                            id="aov-input"
+                                                            class="absolute inset-0 w-full h-full text-center bg-secondary rounded-[10px] z-0 focus:outline-none focus:ring-2 focus:ring-accent duration-250"
+                                                            value={model.inputs.aov ?? 0}
+                                                            onInput={(e) => inputAov(e)}
+                                                        />
+                                                        <label
+                                                            for="aov-input"
+                                                            class="absolute inset-0 flex items-center justify-center z-10 bg-secondary rounded-[10px] pointer-events-none cursor-text duration-250"
+                                                        >
+                                                            {numberWithSpaces(model.inputs.aov ?? 0) + " Р"}
+                                                        </label>
+                                                    </div>
+                                                </div>
+                                                <div class="relative w-full h-2 mt-2 mb-1">
+                                                    <div
+                                                        class="absolute top-0 left-0 h-2 bg-accent rounded-l-lg z-10 "
+                                                        ref={progressAov}
+                                                        style={`width: calc(${aovProgress()}%)`}
+                                                    />
+                                                    <div class="absolute inset-0 w-full h-2 rounded-lg appearance-none cursor-pointer bg-secondary z-0"/>
+                                                    <input
+                                                        step={0.01}
+                                                        type="range"
+                                                        ref={inputRangeAov}
+                                                        min="0"
+                                                        max="100"
+                                                        value="0"
+                                                        class="absolute inset-0 w-full h-2 rounded-lg appearance-none cursor-pointer bg-transparent z-20"
+                                                        onInput={changeAov}
+                                                    />
+                                                </div>
+                                                <p class="w-full text-end">1 000 000</p>
+                                            </div>
+                                            {/*Take Rate */}
+                                            <div class="w-[48%] relative mt-5">
+                                                <div class="flex justify-between">
+                                                    <label class="my-auto">Take Rate (Комиссия платформы)</label>
+                                                    <div class="w-1/3 h-9 bg-secondary rounded-[10px] text-center relative focus-within:[&>label]:z-0 focus-within:[&>input]:z-10">
+                                                        <input
+                                                            id="takerate-input"
+                                                            class="absolute inset-0 w-full h-full text-center bg-secondary rounded-[10px] z-0 focus:outline-none focus:ring-2 focus:ring-accent duration-250"
+                                                            value={model.inputs.take_rate ?? 0}
+                                                            onInput={(e) => inputTakerate(e)}
+                                                        />
+                                                        <label
+                                                            for="takerate-input"
+                                                            class="absolute inset-0 flex items-center justify-center z-10 bg-secondary rounded-[10px] pointer-events-none cursor-text duration-250"
+                                                        >
+                                                            {(model.inputs.take_rate ?? "0") + " %"}
+                                                        </label>
+                                                    </div>
+                                                </div>
+                                                <div class="relative w-full h-2 mt-2 mb-1">
+                                                    <div
+                                                        class="absolute top-0 left-0 h-2 bg-accent rounded-l-lg z-10 "
+                                                        ref={progressTakerate}
+                                                        style={`width: ${model.inputs.take_rate ?? 0}%`}
+                                                    />
+                                                    <div class="absolute inset-0 w-full h-2 rounded-lg appearance-none cursor-pointer bg-secondary z-0"/>
+                                                    <input
+                                                        type="range"
+                                                        ref={inputRangeTakerate}
+                                                        min="0"
+                                                        max="100"
+                                                        value="0"
+                                                        class="absolute inset-0 w-full h-2 rounded-lg appearance-none cursor-pointer bg-transparent z-20"
+                                                        onInput={changeTakerate}
+                                                    />
+                                                </div>
+                                                <p class="w-full text-end">100%</p>
+                                            </div>
+                                            {/*Purchase Frequency*/}
+                                            <div class="w-[48%] relative mt-5">
+                                                <div class="flex justify-between">
+                                                    <label class="my-auto">Частота покупок в месяц</label>
+                                                    <div class="w-1/3 h-9 bg-secondary rounded-[10px] text-center relative focus-within:[&>label]:z-0 focus-within:[&>input]:z-10">
+                                                        <input
+                                                            id="purchase-frequency-input"
+                                                            class="absolute inset-0 w-full h-full text-center bg-secondary rounded-[10px] z-0 focus:outline-none focus:ring-2 focus:ring-accent duration-250"
+                                                            value={model.inputs.purchase_frequency ?? 0}
+                                                            onInput={(e) => inputPurchaseFrequency(e)}
+                                                        />
+                                                        <label
+                                                            for="purchase-frequency-input"
+                                                            class="absolute inset-0 flex items-center justify-center z-10 bg-secondary rounded-[10px] pointer-events-none cursor-text duration-250"
+                                                        >
+                                                            {(model.inputs.purchase_frequency ?? "0") + " раз/мес."}
+                                                        </label>
+                                                    </div>
+                                                </div>
+                                                <div class="relative w-full h-2 mt-2 mb-1">
+                                                    <div
+                                                        class="absolute top-0 left-0 h-2 bg-accent rounded-l-lg z-10 "
+                                                        ref={progressPurchaseFrequency}
+                                                        style={`width: calc(${purchaseFrequencyProgress()}%)`}
+                                                    />
+                                                    <div
+                                                        class="absolute inset-0 w-full h-2 rounded-lg appearance-none cursor-pointer bg-secondary z-0"/>
+                                                    <input
+                                                        step={1}
+                                                        type="range"
+                                                        ref={inputRangePurchaseFrequency}
+                                                        min="0"
+                                                        max="100"
+                                                        value="1"
+                                                        class="absolute inset-0 w-full h-2 rounded-lg appearance-none cursor-pointer bg-transparent z-20"
+                                                        onInput={changePurchaseFrequency}
+                                                    />
+                                                </div>
+                                                <p class="w-full text-end">100</p>
+                                            </div>
+                                        </Match>
+                                    </Switch>
+                                </Match>
+                                <Match when={isOptional()}>
+                                    {/*Time Horizons*/}
+                                    <div class="w-[48%] relative">
+                                        <div class="flex justify-between">
+                                            <label class="my-auto">Горизонт планирования</label>
+                                            <div class="w-1/3 h-9 bg-secondary rounded-[10px] text-center relative focus-within:[&>label]:z-0 focus-within:[&>input]:z-10">
+                                                <input
+                                                    id="time-horizons-input"
+                                                    class="absolute inset-0 w-full h-full text-center bg-secondary rounded-[10px] z-0 focus:outline-none focus:ring-2 focus:ring-accent duration-250"
+                                                    value={model.inputs.time_horizon}
+                                                    onInput={(e) => inputTimeHorizons(e)}
+                                                />
+                                                <label
+                                                    for="time-horizons-input"
+                                                    class="absolute inset-0 flex items-center justify-center z-10 bg-secondary rounded-[10px] pointer-events-none cursor-text duration-250"
+                                                >
+                                                    {model.inputs.time_horizon + " мес."}
+                                                </label>
+                                            </div>
+                                        </div>
+                                        <div class="relative w-full h-2 mt-2 mb-1">
+                                            <div
+                                                class="absolute top-0 left-0 h-2 bg-accent rounded-l-lg z-10 "
+                                                ref={progressTimeHorizons}
+                                                style={`width: calc(${timeHorizonsProgress()}%)`}
+                                            />
+                                            <div
+                                                class="absolute inset-0 w-full h-2 rounded-lg appearance-none cursor-pointer bg-secondary z-0"/>
+                                            <input
+                                                step={1}
+                                                type="range"
+                                                ref={inputRangeTimeHorizons}
+                                                min="0"
+                                                max="60"
+                                                value="24"
+                                                class="absolute inset-0 w-full h-2 rounded-lg appearance-none cursor-pointer bg-transparent z-20"
+                                                onInput={changeTimeHorizons}
+                                            />
+                                        </div>
+                                        <p class="w-full text-end">60</p>
+                                    </div>
+
+                                    {/*Fixed Costs*/}
+                                    <div class="w-[48%] relative">
+                                        <div class="flex justify-between">
+                                            <label class="my-auto">Постоянные расходы</label>
+                                            <div class="w-1/3 h-9 bg-secondary rounded-[10px] text-center relative focus-within:[&>label]:z-0 focus-within:[&>input]:z-10">
+                                                <input
+                                                    id="fixed-costs-input"
+                                                    class="absolute inset-0 w-full h-full text-center bg-secondary rounded-[10px] z-0 focus:outline-none focus:ring-2 focus:ring-accent duration-250"
+                                                    value={model.inputs.fixed_cost ?? 0}
+                                                    onInput={(e) => inputFixedCost(e)}
+                                                />
+                                                <label
+                                                    for="fixed-costs-input"
+                                                    class="absolute inset-0 flex items-center justify-center z-10 bg-secondary rounded-[10px] pointer-events-none cursor-text duration-250"
+                                                >
+                                                    {numberWithSpaces(model.inputs.fixed_cost ?? 0) + " Р"}
+                                                </label>
+                                            </div>
+                                        </div>
+                                        <div class="relative w-full h-2 mt-2 mb-1">
+                                            <div
+                                                class="absolute top-0 left-0 h-2 bg-accent rounded-l-lg z-10 "
+                                                ref={progressFixedCost}
+                                                style={`width: calc(${fixedCostProgress()}%)`}
+                                            />
+                                            <div
+                                                class="absolute inset-0 w-full h-2 rounded-lg appearance-none cursor-pointer bg-secondary z-0"/>
+                                            <input
+                                                step={0.01}
+                                                type="range"
+                                                ref={inputRangeFixedCost}
+                                                min="0"
+                                                max="100"
+                                                value="1"
+                                                class="absolute inset-0 w-full h-2 rounded-lg appearance-none cursor-pointer bg-transparent z-20"
+                                                onInput={changeFixedCost}
+                                            />
+                                        </div>
+                                        <p class="w-full text-end">1 000 000</p>
+                                    </div>
+
+                                    <Switch>
+                                        <Match when={type() == 0}>
+
+                                            {/*Expansion Revenue */}
+                                            <div class="w-[48%] relative mt-5">
+                                                <div class="flex justify-between">
+                                                    <label class="my-auto">Доп. выручка от существующих клиентов</label>
+                                                    <div class="w-1/3 h-9 bg-secondary rounded-[10px] text-center relative focus-within:[&>label]:z-0 focus-within:[&>input]:z-10">
+                                                        <input
+                                                            id="exp-revenue-input"
+                                                            class="absolute inset-0 w-full h-full text-center bg-secondary rounded-[10px] z-0 focus:outline-none focus:ring-2 focus:ring-accent duration-250"
+                                                            value={model.inputs.expansion_revenue ?? 0}
+                                                            onInput={(e) => inputExpRevenue(e)}
+                                                        />
+                                                        <label
+                                                            for="exp-revenue-input"
+                                                            class="absolute inset-0 flex items-center justify-center z-10 bg-secondary rounded-[10px] pointer-events-none cursor-text duration-250"
+                                                        >
+                                                            {(model.inputs.expansion_revenue ?? "0") + " %"}
+                                                        </label>
+                                                    </div>
+                                                </div>
+                                                <div class="relative w-full h-2 mt-2 mb-1">
+                                                    <div
+                                                        class="absolute top-0 left-0 h-2 bg-accent rounded-l-lg z-10 "
+                                                        ref={progressExpRevenue}
+                                                        style={`width: ${model.inputs.expansion_revenue ?? 0}%`}
+                                                    />
+                                                    <div class="absolute inset-0 w-full h-2 rounded-lg appearance-none cursor-pointer bg-secondary z-0"/>
+                                                    <input
+                                                        type="range"
+                                                        ref={inputRangeExpRevenue}
+                                                        min="0"
+                                                        max="100"
+                                                        value="0"
+                                                        class="absolute inset-0 w-full h-2 rounded-lg appearance-none cursor-pointer bg-transparent z-20"
+                                                        onInput={changeExpRevenue}
+                                                    />
+                                                </div>
+                                                <p class="w-full text-end">100%</p>
+                                            </div>
+
+                                            {/*Discount Revenue */}
+                                            <div class="w-[48%] relative mt-5">
+                                                <div class="flex justify-between">
+                                                    <label class="my-auto">Ставка дисконтирования</label>
+                                                    <div class="w-1/3 h-9 bg-secondary rounded-[10px] text-center relative focus-within:[&>label]:z-0 focus-within:[&>input]:z-10">
+                                                        <input
+                                                            id="discount-rate-input"
+                                                            class="absolute inset-0 w-full h-full text-center bg-secondary rounded-[10px] z-0 focus:outline-none focus:ring-2 focus:ring-accent duration-250"
+                                                            value={model.inputs.discount_rate ?? 0}
+                                                            onInput={(e) => inputDiscountRate(e)}
+                                                        />
+                                                        <label
+                                                            for="discount-rate-input"
+                                                            class="absolute inset-0 flex items-center justify-center z-10 bg-secondary rounded-[10px] pointer-events-none cursor-text duration-250"
+                                                        >
+                                                            {(model.inputs.discount_rate ?? "0") + " %"}
+                                                        </label>
+                                                    </div>
+                                                </div>
+                                                <div class="relative w-full h-2 mt-2 mb-1">
+                                                    <div
+                                                        class="absolute top-0 left-0 h-2 bg-accent rounded-l-lg z-10 "
+                                                        ref={progressDiscountRate}
+                                                        style={`width: ${model.inputs.discount_rate ?? 0}%`}
+                                                    />
+                                                    <div class="absolute inset-0 w-full h-2 rounded-lg appearance-none cursor-pointer bg-secondary z-0"/>
+                                                    <input
+                                                        type="range"
+                                                        ref={inputRangeDiscountRate}
+                                                        min="0"
+                                                        max="100"
+                                                        value="0"
+                                                        class="absolute inset-0 w-full h-2 rounded-lg appearance-none cursor-pointer bg-transparent z-20"
+                                                        onInput={changeDiscountRate}
+                                                    />
+                                                </div>
+                                                <p class="w-full text-end">100%</p>
+                                            </div>
+                                        </Match>
+                                        <Match when={type() == 1}>
+                                            {/*AOV */}
+                                            <div class="w-[48%] relative mt-5">
+                                                <div class="flex justify-between">
+                                                    <label class="my-auto">AOV (Средний доход с покупки )</label>
+                                                    <div class="w-1/3 h-9 bg-secondary rounded-[10px] text-center relative focus-within:[&>label]:z-0 focus-within:[&>input]:z-10">
+                                                        <input
+                                                            id="aov-input"
+                                                            class="absolute inset-0 w-full h-full text-center bg-secondary rounded-[10px] z-0 focus:outline-none focus:ring-2 focus:ring-accent duration-250"
+                                                            value={model.inputs.aov ?? 0}
+                                                            onInput={(e) => inputAov(e)}
+                                                        />
+                                                        <label
+                                                            for="aov-input"
+                                                            class="absolute inset-0 flex items-center justify-center z-10 bg-secondary rounded-[10px] pointer-events-none cursor-text duration-250"
+                                                        >
+                                                            {numberWithSpaces(model.inputs.aov ?? 0) + " Р"}
+                                                        </label>
+                                                    </div>
+                                                </div>
+                                                <div class="relative w-full h-2 mt-2 mb-1">
+                                                    <div
+                                                        class="absolute top-0 left-0 h-2 bg-accent rounded-l-lg z-10 "
+                                                        ref={progressAov}
+                                                        style={`width: calc(${aovProgress()}%)`}
+                                                    />
+                                                    <div class="absolute inset-0 w-full h-2 rounded-lg appearance-none cursor-pointer bg-secondary z-0"/>
+                                                    <input
+                                                        step={0.01}
+                                                        type="range"
+                                                        ref={inputRangeAov}
+                                                        min="0"
+                                                        max="100"
+                                                        value="0"
+                                                        class="absolute inset-0 w-full h-2 rounded-lg appearance-none cursor-pointer bg-transparent z-20"
+                                                        onInput={changeAov}
+                                                    />
+                                                </div>
+                                                <p class="w-full text-end">1 000 000</p>
+                                            </div>
+                                            {/*Purchase Frequency*/}
+                                            <div class="w-[48%] relative mt-5">
+                                                <div class="flex justify-between">
+                                                    <label class="my-auto">Частота покупок в месяц</label>
+                                                    <div class="w-1/3 h-9 bg-secondary rounded-[10px] text-center relative focus-within:[&>label]:z-0 focus-within:[&>input]:z-10">
+                                                        <input
+                                                            id="purchase-frequency-input"
+                                                            class="absolute inset-0 w-full h-full text-center bg-secondary rounded-[10px] z-0 focus:outline-none focus:ring-2 focus:ring-accent duration-250"
+                                                            value={model.inputs.purchase_frequency ?? 0}
+                                                            onInput={(e) => inputPurchaseFrequency(e)}
+                                                        />
+                                                        <label
+                                                            for="purchase-frequency-input"
+                                                            class="absolute inset-0 flex items-center justify-center z-10 bg-secondary rounded-[10px] pointer-events-none cursor-text duration-250"
+                                                        >
+                                                            {(model.inputs.purchase_frequency ?? "0") + " раз/мес."}
+                                                        </label>
+                                                    </div>
+                                                </div>
+                                                <div class="relative w-full h-2 mt-2 mb-1">
+                                                    <div
+                                                        class="absolute top-0 left-0 h-2 bg-accent rounded-l-lg z-10 "
+                                                        ref={progressPurchaseFrequency}
+                                                        style={`width: calc(${purchaseFrequencyProgress()}%)`}
+                                                    />
+                                                    <div
+                                                        class="absolute inset-0 w-full h-2 rounded-lg appearance-none cursor-pointer bg-secondary z-0"/>
+                                                    <input
+                                                        step={1}
+                                                        type="range"
+                                                        ref={inputRangePurchaseFrequency}
+                                                        min="0"
+                                                        max="100"
+                                                        value="1"
+                                                        class="absolute inset-0 w-full h-2 rounded-lg appearance-none cursor-pointer bg-transparent z-20"
+                                                        onInput={changePurchaseFrequency}
+                                                    />
+                                                </div>
+                                                <p class="w-full text-end">100</p>
+                                            </div>
+                                        </Match>
+                                        <Match when={type() == 2}>
+                                            {/*Expansion Revenue */}
+                                            <div class="w-[48%] relative mt-5">
+                                                <div class="flex justify-between">
+                                                    <label class="my-auto">Доп. выручка от существующих клиентов</label>
+                                                    <div class="w-1/3 h-9 bg-secondary rounded-[10px] text-center relative focus-within:[&>label]:z-0 focus-within:[&>input]:z-10">
+                                                        <input
+                                                            id="exp-revenue-input"
+                                                            class="absolute inset-0 w-full h-full text-center bg-secondary rounded-[10px] z-0 focus:outline-none focus:ring-2 focus:ring-accent duration-250"
+                                                            value={model.inputs.expansion_revenue ?? 0}
+                                                            onInput={(e) => inputExpRevenue(e)}
+                                                        />
+                                                        <label
+                                                            for="exp-revenue-input"
+                                                            class="absolute inset-0 flex items-center justify-center z-10 bg-secondary rounded-[10px] pointer-events-none cursor-text duration-250"
+                                                        >
+                                                            {(model.inputs.expansion_revenue ?? "0") + " %"}
+                                                        </label>
+                                                    </div>
+                                                </div>
+                                                <div class="relative w-full h-2 mt-2 mb-1">
+                                                    <div
+                                                        class="absolute top-0 left-0 h-2 bg-accent rounded-l-lg z-10 "
+                                                        ref={progressExpRevenue}
+                                                        style={`width: ${model.inputs.expansion_revenue ?? 0}%`}
+                                                    />
+                                                    <div class="absolute inset-0 w-full h-2 rounded-lg appearance-none cursor-pointer bg-secondary z-0"/>
+                                                    <input
+                                                        type="range"
+                                                        ref={inputRangeExpRevenue}
+                                                        min="0"
+                                                        max="100"
+                                                        value="0"
+                                                        class="absolute inset-0 w-full h-2 rounded-lg appearance-none cursor-pointer bg-transparent z-20"
+                                                        onInput={changeExpRevenue}
+                                                    />
+                                                </div>
+                                                <p class="w-full text-end">100%</p>
+                                            </div>
+                                        </Match>
+                                    </Switch>
+                                </Match>
+                            </Switch>
+
+
+                        </div>
+                    </form>
+
+                    <button
+                        class="mt-6 self-center bg-secondary py-5 px-14 rounded-[10px] text-center text-h3 duration-250 hover:bg-tertiary w-127.5"
+                        onClick={() => createNewModel()}>Создать модель
+                    </button>
+                </main>
+                <footer class="mt-auto w-full flex justify-center">
+                    <button class="font-medium hover:text-accent duration-250"
+                            onClick={
+                                async () =>
+                                    await openUrl("https://github.com/Anavoviy")
+                            }>
+                        Developed by Anavoviy
+                    </button>
+                </footer>
+            </Container>
         </div>
     );
 }

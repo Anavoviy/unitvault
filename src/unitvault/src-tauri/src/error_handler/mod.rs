@@ -14,6 +14,23 @@ pub struct Error {
     // function: current_fn - сохранять название функции, в которой появилась ошибка
 }
 
+impl From<AlgoError> for Error {
+    fn from(err: AlgoError) -> Self {
+        match err {
+            AlgoError::BigShiftForSensivityAnalysis => Error {
+                name: "BigShiftForSensivityAnalysis".to_string(),
+                code: 201,
+                message: "Для расчета sensivity analysis допустимо в диапазоне от -100% до +100%".to_string(),
+            },
+            _ => Error {
+                name: "UnitModelCrashed".to_string(),
+                code: 300,
+                message: "Модель повреждена".to_string(),
+            }
+        }
+    }
+}
+
 impl From<ModelError> for Error {
     fn from(err: ModelError) -> Self {
         match err {

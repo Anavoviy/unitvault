@@ -1,3 +1,4 @@
+use rust_decimal::Decimal;
 use serde::{Deserialize, Serialize};
 use crate::models::{BusinessType, CalculateMetrics, InputMetrics, UnitModel};
 
@@ -29,7 +30,25 @@ pub struct RequestCreateModel {
     pub name: String,
     pub business_type: BusinessType,
 
-    pub inputs: InputMetrics,
+    pub inputs: RequestInputMetrics,
+}
+
+#[derive(Deserialize, Serialize, Debug)]
+pub struct RequestInputMetrics {
+    // Базовые метрики
+    pub cac: Decimal,
+    pub margin: Decimal,
+    pub time_horizon: Decimal, // По умолчанию = 24 мес.
+
+    // Опциональные метрики
+    pub arpu: Decimal, // SaaS & E-commerce
+    pub churn_rate: Decimal, // SaaS & E-commerce
+    pub aov: Decimal, // E-commerce & Marketplace
+    pub purchase_frequency: Decimal, // E-commerce & Marketplace
+
+    pub fixed_cost: Decimal, // Universal
+    pub expansion_revenue: Decimal, // SaaS & Marketplace
+    pub take_rate: Decimal, // Marketplace
 }
 
 #[derive(Deserialize, Serialize, Debug)]

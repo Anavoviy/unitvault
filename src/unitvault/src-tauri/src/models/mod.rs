@@ -1,11 +1,11 @@
-
 use rust_decimal::Decimal;
 use serde::{Deserialize, Serialize};
 use time::Timestamp;
 use uuid::Uuid;
 
-#[derive(PartialEq, Deserialize, Serialize, Debug)]
+#[derive(PartialEq, Deserialize, Serialize, Debug, Default, Clone)]
 pub enum MetricStatus {
+    #[default]
     Info = 0,
     Great = 1,
     Good = 2,
@@ -19,7 +19,7 @@ pub enum BusinessType {
     SaaS = 0,
     Ecommerce = 1,
     Marketplace = 2,
-    Custom = 3
+    // Custom = 3
 }
 
 #[derive(Deserialize, Serialize, Debug, Default, Clone)]
@@ -27,7 +27,7 @@ pub struct InputMetrics {
     // Базовые метрики
     pub cac: Decimal,
     pub margin: Decimal,
-    pub time_horizon: u8,
+    pub time_horizon: u8, // По умолчанию = 24 мес.
 
     // Опциональные метрики
     pub arpu: Option<Decimal>, // SaaS & E-commerce
@@ -75,16 +75,37 @@ pub struct EcomInputs {
     pub fixed_cost: Option<Decimal>,
 }
 
+#[derive(Serialize, Deserialize, Debug, Default, Clone)]
+pub struct MetricWithMark {
+    pub value: Decimal,
+    pub status: MetricStatus
+}
+
+#[derive(Serialize, Deserialize, Debug, Default, Clone)]
+pub struct MetricWithNote {
+    pub value: Decimal,
+    pub status: MetricStatus,
+    pub note: String
+}
+
+#[derive(Serialize, Deserialize, Debug, Default, Clone)]
+pub struct PointStatistic {
+    pub value: Decimal,
+    pub shift: Decimal // month or move_percent
+}
 
 #[derive(Serialize, Deserialize, Debug, Default, Clone)]
 pub struct CalculateMetrics {
     pub ltv: Decimal,
-    pub ltv_cac: Decimal,
-    pub payback_period: Decimal,
-    pub break_even_point: Decimal,
+    pub ltv_cac: MetricWithMark,
+    pub payback_period: MetricWithMark,
+    pub break_even_point: MetricWithMark,
     pub nrr: Option<Decimal>, // SaaS
 
     // Графики
+    pub retention_curve: Vec<PointStatistic>,
+    pub ltv_accumulation: Vec<PointStatistic>,
+    pub sensitivity_analysis: Vec<PointStatistic>,
 }
 
 #[derive(Serialize, Deserialize, Debug, Default, Clone)]
