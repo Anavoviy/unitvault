@@ -6,28 +6,12 @@ import {A} from "@solidjs/router";
 import {openUrl} from "@tauri-apps/plugin-opener";
 import numberWithSpaces from "../lib/tools/number_with_space.ts";
 
-import {
-    Area,
-    Axis,
-    AxisCursor,
-    AxisGrid,
-    AxisLabel,
-    AxisLine,
-    AxisTooltip,
-    Chart,
-    Line,
-    Point,
-} from 'solid-charts';
-import { curveCardinal } from 'solid-charts/curves'
+import {Area, Axis, AxisCursor, AxisGrid, AxisLabel, AxisLine, AxisTooltip, Chart, Line, Point,} from 'solid-charts';
+import {curveCardinal} from 'solid-charts/curves'
 import Container from "../ui/container.tsx";
-import {
-    MetricStatus,
-    MetricWithMark,
-    PointStatistic,
-    statusToString
-} from "../lib/models/calculate_metrics.ts";
-import { MetricKey } from "../lib/ui/types.ts";
-
+import {MetricStatus, ResponseCalculatedMetrics, statusToString} from "../lib/models/calculate_metrics.ts";
+import {MetricKey} from "../lib/ui/types.ts";
+import NumberSlider, {NumberSliderProps} from "../lib/ui/NumberSlider.tsx";
 
 
 export default function Main() {
@@ -35,11 +19,51 @@ export default function Main() {
 
     const [isOptional, setIsOptional] = createSignal(false);
 
+    let updateCalculate = (r: ResponseCalculatedMetrics) => {
+        setModel("calculated", "ltv", Number(r.calculated.ltv));
+        setModel("calculated", "ltv_cac", {
+            value: Number(r.calculated.ltv_cac.value),
+            status: r.calculated.ltv_cac.status ?? MetricStatus.Info
+        });
+        if(r.calculated.payback_period && r.calculated.payback_period.value)
+            setModel("calculated", "payback_period", {
+                value: Number(r.calculated.payback_period.value),
+                status: r.calculated.payback_period.status ?? MetricStatus.Info
+            });
+        if(r.calculated.break_even_point && r.calculated.break_even_point.value)
+            setModel("calculated", "break_even_point", {
+                value: Number(r.calculated.break_even_point.value),
+                status: r.calculated.break_even_point.status ?? MetricStatus.Info
+            });
+        if(r.calculated.retention_curve)
+            setModel("calculated", "retention_curve", r.calculated.retention_curve.map(c => ({
+                    shift: c.shift,
+                    value: Number(c.value)
+                })
+            ));
+        if(r.calculated.ltv_accumulation)
+            setModel("calculated", "ltv_accumulation", r.calculated.ltv_accumulation.map(c => ({
+                    shift: c.shift,
+                    value: Number(c.value)
+                })
+            ));
+        if(r.calculated.sensitivity_analysis)
+            setModel("calculated", "sensitivity_analysis", r.calculated.sensitivity_analysis.map(c => ({
+                    shift: c.shift,
+                    value: Number(c.value)
+                })
+            ));
+
+        reloadUIMetrics();
+    }
+
     //Select CAC
     const [cacProgress, setCacProgress] = createSignal(Math.sqrt(model.inputs.cac / 10));
     let progressCac: HTMLDivElement | undefined;
     let inputRangeCac: HTMLInputElement | undefined;
+    const [cacValid, setCacValid] = createSignal(true);
     let changeCac = (event: InputEvent) => {
+        let old_value = model.inputs.cac;
         let value = event.currentTarget.value;
         if (progressCac) {
             progressCac.style.width = `${value}%`;
@@ -50,12 +74,15 @@ export default function Main() {
         //TODO: create update parameters on backend
     }
     let inputCac = (event: InputEvent) => {
-        let cac = Number(event.currentTarget.value);
+        let cac = 1;
 
-        if(cac < 0 || cac > 100000) {
+        let rawValue = event.currentTarget.value.replace(/[^0-9.]/g, '');
+        if(rawValue == "" || !rawValue){}
+        else
+            cac = Number(rawValue);
 
-        }
-        else {
+        if (cac < 1 || cac > 100000) {
+        } else {
             let value = Math.sqrt(cac / 10);
 
             if (progressCac && inputRangeCac) {
@@ -66,6 +93,33 @@ export default function Main() {
 
             setModel("inputs", "cac", cac);
             //TODO: create update parameters on backend
+        }
+    }
+    let updateCac = (event: InputEvent, input: "range" | "text") => {
+        let cac = 1;
+
+        let rawValue = event.currentTarget.value.replace(/[^0-9.]/g, '');
+        if(rawValue == "" || !rawValue){}
+        else
+            cac = Number(rawValue);
+
+        if(input == "range")
+            cac = Math.trunc(cac * 10 * cac);
+
+        console.log(cac);
+        if(cac < 1 || cac > 100000){
+
+        }
+        else {
+            invoke("update_model", {property: "cac", value: cac.toFixed(0)})
+                .then((r: ResponseCalculatedMetrics | unknown) => {
+                    if(r)
+                        updateCalculate(r);
+
+                }).catch(err => {
+                    console.error(err);
+                }
+            );
         }
     }
 
@@ -85,8 +139,12 @@ export default function Main() {
 
     }
     let inputArpu = (event: InputEvent) => {
-        let arpu = Number(event.currentTarget.value);
+        let arpu = 1;
 
+        let rawValue = event.currentTarget.value.replace(/[^0-9.]/g, '');
+        if(rawValue == "" || !rawValue){}
+        else
+            arpu = Number(rawValue);
         if(arpu < 0 || arpu > 1000000) {
 
         }
@@ -103,6 +161,32 @@ export default function Main() {
             //TODO: create update parameters on backend
         }
     }
+    let updateArpu = (event: InputEvent, input: "range" | "text") => {
+        let arpu = 1;
+
+        let rawValue = event.currentTarget.value.replace(/[^0-9.]/g, '');
+        if(rawValue == "" || !rawValue){}
+        else
+            arpu = Number(rawValue);
+
+        if(input == "range")
+            arpu = Math.trunc(arpu * 100 * arpu);
+
+        if(arpu < 1 || arpu > 1000000){
+
+        }
+        else {
+            invoke("update_model", {property: "arpu", value: arpu.toFixed(0)})
+                .then((r: ResponseCalculatedMetrics | unknown) => {
+                    if(r)
+                        updateCalculate(r);
+
+                }).catch(err => {
+                    console.error(err);
+                }
+            );
+        }
+    }
 
     // Select Margin
     let progressMargin: HTMLDivElement | undefined;
@@ -116,7 +200,12 @@ export default function Main() {
         setModel("inputs", "margin", value);
     }
     let inputMargin = (event: InputEvent) => {
-        let margin = Number(event.currentTarget.value);
+        let margin = 1;
+
+        let rawValue = event.currentTarget.value.replace(/[^0-9.]/g, '');
+        if(rawValue == "" || !rawValue){}
+        else
+            margin = Number(rawValue);
 
         if(margin < 0 || margin > 100) {
 
@@ -128,6 +217,29 @@ export default function Main() {
             }
             console.log(margin)
             setModel("inputs", "margin", margin);
+        }
+    }
+    let updateMargin = (event: InputEvent) => {
+        let margin = 1;
+
+        let rawValue = event.currentTarget.value.replace(/[^0-9.]/g, '');
+        if(rawValue == "" || !rawValue){}
+        else
+            margin = Number(rawValue);
+
+        if(margin <= 0 || margin > 100){
+
+        }
+        else {
+            invoke("update_model", {property: "margin", value: margin.toFixed(0)})
+                .then((r: ResponseCalculatedMetrics | unknown) => {
+                    if(r)
+                        updateCalculate(r);
+
+                }).catch(err => {
+                    console.error(err);
+                }
+            );
         }
     }
 
@@ -144,7 +256,12 @@ export default function Main() {
 
     }
     let inputChurnrate = (event: InputEvent) => {
-        let churnRate = Number(event.currentTarget.value);
+        let churnRate = 1;
+
+        let rawValue = event.currentTarget.value.replace(/[^0-9.]/g, '');
+        if(rawValue == "" || !rawValue){}
+        else
+            churnRate = Number(rawValue);
 
         if(churnRate < 0 || churnRate > 100) {
 
@@ -156,6 +273,29 @@ export default function Main() {
             }
 
             setModel("inputs", "churn_rate", churnRate);
+        }
+    }
+    let updateChurnRate = (event: InputEvent) => {
+        let churnRate = 1;
+
+        let rawValue = event.currentTarget.value.replace(/[^0-9.]/g, '');
+        if(rawValue == "" || !rawValue){}
+        else
+            churnRate = Number(rawValue);
+
+        if(churnRate <= 0 || churnRate > 100){
+
+        }
+        else {
+            invoke("update_model", {property: "churn_rate", value: churnRate.toFixed(0)})
+                .then((r: ResponseCalculatedMetrics | unknown) => {
+                    if(r)
+                        updateCalculate(r);
+
+                }).catch(err => {
+                    console.error(err);
+                }
+            );
         }
     }
 
@@ -174,7 +314,12 @@ export default function Main() {
 
     }
     let inputTimeHorizons = (event: InputEvent) => {
-        let time_horizon = Number(event.currentTarget.value);
+        let time_horizon = 1;
+
+        let rawValue = event.currentTarget.value.replace(/[^0-9.]/g, '');
+        if(rawValue == "" || !rawValue){}
+        else
+            time_horizon = Number(rawValue);
 
         if(time_horizon < 0 || time_horizon > 60) {
 
@@ -189,6 +334,29 @@ export default function Main() {
             }
 
             setModel("inputs", "time_horizon", time_horizon);
+        }
+    }
+    let updateTimeHorizons = (event: InputEvent) => {
+        let timeHorizons = 1;
+
+        let rawValue = event.currentTarget.value.replace(/[^0-9.]/g, '');
+        if(rawValue == "" || !rawValue){}
+        else
+            timeHorizons = Number(rawValue);
+
+        if(timeHorizons <= 0 || timeHorizons > 60){
+
+        }
+        else {
+            invoke("update_model", {property: "time_horizon", value: timeHorizons.toFixed(0)})
+                .then((r: ResponseCalculatedMetrics | unknown) => {
+                    if(r)
+                        updateCalculate(r);
+
+                }).catch(err => {
+                    console.error(err);
+                }
+            );
         }
     }
 
@@ -207,7 +375,12 @@ export default function Main() {
 
     }
     let inputFixedCost = (event: InputEvent) => {
-        let fixed_cost = Number(event.currentTarget.value);
+        let fixed_cost = 1;
+
+        let rawValue = event.currentTarget.value.replace(/[^0-9.]/g, '');
+        if(rawValue == "" || !rawValue){}
+        else
+            fixed_cost = Number(rawValue);
 
         if(fixed_cost < 0 || fixed_cost > 1000000) {
 
@@ -224,6 +397,32 @@ export default function Main() {
             setModel("inputs", "fixed_costs", fixed_cost);
         }
     }
+    let updateFixedCost = (event: InputEvent, input: "range" | "text") => {
+        let fixedCost = 1;
+
+        let rawValue = event.currentTarget.value.replace(/[^0-9.]/g, '');
+        if(rawValue == "" || !rawValue){}
+        else
+            fixedCost = Number(rawValue);
+
+        if(input == "range")
+            fixedCost = Math.trunc(fixedCost * 100 * fixedCost);
+
+        if(fixedCost < 1 || fixedCost > 1000000){
+
+        }
+        else {
+            invoke("update_model", {property: "fixed_cost", value: fixedCost.toFixed(0)})
+                .then((r: ResponseCalculatedMetrics | unknown) => {
+                    if(r)
+                        updateCalculate(r);
+
+                }).catch(err => {
+                    console.error(err);
+                }
+            );
+        }
+    }
 
     // Select Expansion Revenue
     let progressExpRevenue: HTMLDivElement | undefined;
@@ -238,7 +437,12 @@ export default function Main() {
 
     }
     let inputExpRevenue = (event: InputEvent) => {
-        let exp_revenue = Number(event.currentTarget.value);
+        let exp_revenue = 1;
+
+        let rawValue = event.currentTarget.value.replace(/[^0-9.]/g, '');
+        if(rawValue == "" || !rawValue){}
+        else
+            exp_revenue = Number(rawValue);
 
         if(exp_revenue < 0 || exp_revenue > 100) {
 
@@ -250,6 +454,29 @@ export default function Main() {
             }
 
             setModel("inputs", "expansion_revenue", exp_revenue);
+        }
+    }
+    let updateExpRevenue = (event: InputEvent) => {
+        let expRevenue = 1;
+
+        let rawValue = event.currentTarget.value.replace(/[^0-9.]/g, '');
+        if(rawValue == "" || !rawValue){}
+        else
+            expRevenue = Number(rawValue);
+
+        if(expRevenue <= 0 || expRevenue > 100){
+
+        }
+        else {
+            invoke("update_model", {property: "expension_revenue", value: expRevenue.toFixed(0)})
+                .then((r: ResponseCalculatedMetrics | unknown) => {
+                    if(r)
+                        updateCalculate(r);
+
+                }).catch(err => {
+                    console.error(err);
+                }
+            );
         }
     }
 
@@ -266,7 +493,12 @@ export default function Main() {
 
     }
     let inputDiscountRate = (event: InputEvent) => {
-        let discount_rate = Number(event.currentTarget.value);
+        let discount_rate = 1;
+
+        let rawValue = event.currentTarget.value.replace(/[^0-9.]/g, '');
+        if(rawValue == "" || !rawValue){}
+        else
+            discount_rate = Number(rawValue);
 
         if(discount_rate < 0 || discount_rate > 100) {
 
@@ -278,6 +510,29 @@ export default function Main() {
             }
 
             setModel("inputs", "discount_rate", discount_rate);
+        }
+    }
+    let updateDiscountRate = (event: InputEvent) => {
+        let discountRate = 1;
+
+        let rawValue = event.currentTarget.value.replace(/[^0-9.]/g, '');
+        if(rawValue == "" || !rawValue){}
+        else
+            discountRate = Number(rawValue);
+
+        if(discountRate <= 0 || discountRate > 100){
+
+        }
+        else {
+            invoke("update_model", {property: "discount_rate", value: discountRate.toFixed(0)})
+                .then((r: ResponseCalculatedMetrics | unknown) => {
+                    if(r)
+                        updateCalculate(r);
+
+                }).catch(err => {
+                    console.error(err);
+                }
+            );
         }
     }
 
@@ -296,7 +551,12 @@ export default function Main() {
 
     }
     let inputAov = (event: InputEvent) => {
-        let aov = Number(event.currentTarget.value);
+        let aov = 1;
+
+        let rawValue = event.currentTarget.value.replace(/[^0-9.]/g, '');
+        if(rawValue == "" || !rawValue){}
+        else
+            aov = Number(rawValue);
 
         if(aov < 0 || aov > 1000000) {
 
@@ -313,6 +573,32 @@ export default function Main() {
             setModel("inputs", "aov", aov);
         }
     }
+    let updateAov = (event: InputEvent, input: "range" | "text") => {
+        let aov = 1;
+
+        let rawValue = event.currentTarget.value.replace(/[^0-9.]/g, '');
+        if(rawValue == "" || !rawValue){}
+        else
+            aov = Number(rawValue);
+
+        if(input == "range")
+            aov = Math.trunc(aov * 100 * aov);
+
+        if(aov < 1 || aov > 1000000){
+
+        }
+        else {
+            invoke("update_model", {property: "aov", value: aov.toFixed(0)})
+                .then((r: ResponseCalculatedMetrics | unknown) => {
+                    if(r)
+                        updateCalculate(r);
+
+                }).catch(err => {
+                    console.error(err);
+                }
+            );
+        }
+    }
 
     // Select Take Rate
     let progressTakerate: HTMLDivElement | undefined;
@@ -327,7 +613,12 @@ export default function Main() {
 
     }
     let inputTakerate = (event: InputEvent) => {
-        let takeRate = Number(event.currentTarget.value);
+        let takeRate = 1;
+
+        let rawValue = event.currentTarget.value.replace(/[^0-9.]/g, '');
+        if(rawValue == "" || !rawValue){}
+        else
+            takeRate = Number(rawValue);
 
         if(takeRate < 0 || takeRate > 100) {
 
@@ -341,13 +632,41 @@ export default function Main() {
             setModel("inputs", "take_rate", takeRate);
         }
     }
+    let updateTakerate = (event: InputEvent) => {
+        let takeRate = 1;
+
+        let rawValue = event.currentTarget.value.replace(/[^0-9.]/g, '');
+        if(rawValue == "" || !rawValue){}
+        else
+            takeRate = Number(rawValue);
+
+        if(takeRate <= 0 || takeRate > 100){
+
+        }
+        else {
+            invoke("update_model", {property: "take_rate", value: takeRate.toFixed(0)})
+                .then((r: ResponseCalculatedMetrics | unknown) => {
+                    if(r)
+                        updateCalculate(r);
+
+                }).catch(err => {
+                    console.error(err);
+                }
+            );
+        }
+    }
 
     // Select Purchase Frequency
     const [purchaseFrequencyProgress, setPurchaseFrequencyProgress] = createSignal(model.inputs.purchase_frequency);
     let progressPurchaseFrequency: HTMLDivElement | undefined;
     let inputRangePurchaseFrequency: HTMLInputElement | undefined;
     let inputPurchaseFrequency = (event: InputEvent) => {
-        let purchase_frequency = Number(event.currentTarget.value);
+        let purchase_frequency = 1;
+
+        let rawValue = event.currentTarget.value.replace(/[^0-9.]/g, '');
+        if(rawValue == "" || !rawValue){}
+        else
+            purchase_frequency = Number(rawValue);
 
         if(purchase_frequency < 0 || purchase_frequency > 100) {
 
@@ -374,16 +693,49 @@ export default function Main() {
         setModel("inputs", "purchase_frequency", value);
 
     }
+    let updatePurchaseFrequency = (event: InputEvent) => {
+        let purchaseFrequency = 1;
+
+        let rawValue = event.currentTarget.value.replace(/[^0-9.]/g, '');
+        if(rawValue == "" || !rawValue){}
+        else
+            purchaseFrequency = Number(rawValue);
+
+        if(purchaseFrequency <= 0 || purchaseFrequency > 100){
+
+        }
+        else {
+            invoke("update_model", {property: "purchase_frequency", value: purchaseFrequency.toFixed(0)})
+                .then((r: ResponseCalculatedMetrics | unknown) => {
+                    if(r)
+                        updateCalculate(r);
+
+                }).catch(err => {
+                    console.error(err);
+                }
+            );
+        }
+    }
 
     onMount(async () => {
         await invoke("get_current_model").catch(e => {
             console.log(e)
         }).then((mdl: DTOUnitModel | unknown) => {
-            console.log(mdl)
-            console.log(mdl)
             if(mdl) {
                 setModel("id", mdl.id);
                 setModel("name", mdl.name);
+
+                switch (mdl.business_type) {
+                    case "SaaS":
+                        setModel("business_type", BusinessType.SaaS);
+                        break;
+                    case "Ecommerce":
+                        setModel("business_type", BusinessType.Ecommerce);
+                        break;
+                    case "Marketplace":
+                        setModel("business_type", BusinessType.Marketplace);
+                        break;
+                }
 
                 setModel("inputs", "cac", Number(mdl.inputs.cac));
                 setModel("inputs", "margin", Number(mdl.inputs.margin));
@@ -573,20 +925,22 @@ export default function Main() {
                                     {/*CAC */}
                                     <div class="relative">
                                         <div class="flex justify-between">
-                                            <label class="my-auto font-semibold text-lg">CAC</label>
+                                            <label class="my-auto font-semibold text-base">CAC</label>
                                             <div
                                                 class="w-1/3 h-7 text-center relative focus-within:[&>label]:z-0 focus-within:[&>input]:z-10">
                                                 <input
                                                     id="cac-input"
+                                                    maxLength="6"
                                                     class="absolute inset-0 w-full h-full text-center bg-primary rounded-[10px] z-0 focus:outline-none focus:ring-2 focus:ring-accent duration-250"
                                                     value={model.inputs.cac}
                                                     onInput={(e) => inputCac(e)}
+                                                    onChange={e => updateCac(e, "text")}
                                                 />
                                                 <label
                                                     for="cac-input"
                                                     class="absolute inset-0 flex items-center justify-center z-10 bg-primary rounded-[10px] pointer-events-none cursor-text duration-250"
                                                 >
-                                                    {numberWithSpaces(model.inputs.cac) + " Р"}
+                                                    {model.inputs.cac + " ₽"}
                                                 </label>
                                             </div>
                                         </div>
@@ -594,18 +948,19 @@ export default function Main() {
                                             <div
                                                 class="absolute top-0 left-0 h-2 bg-accent rounded-l-lg z-10 "
                                                 ref={progressCac}
-                                                style={`width: calc(${cacProgress()}%)`}
+                                                style={`width: ${cacProgress()}%`}
                                             />
                                             <div
                                                 class="absolute inset-0 w-full h-2 rounded-lg appearance-none cursor-pointer bg-tertiary z-0"/>
                                             <input
-                                                step={0.01}
                                                 type="range"
                                                 ref={inputRangeCac}
+                                                step={0.01}
                                                 min="0"
                                                 max="100"
                                                 class="absolute inset-0 w-full h-2 rounded-lg appearance-none cursor-pointer bg-transparent z-20"
                                                 onInput={changeCac}
+                                                onChange={e => updateCac(e, "range")}
                                             />
                                         </div>
                                         <span class="flex justify-between">
@@ -616,7 +971,8 @@ export default function Main() {
                                     {/*Margin */}
                                     <div class="relative mt-5">
                                         <div class="flex justify-between">
-                                            <label class="my-auto font-semibold text-base">Маржинальность</label>
+                                            <label
+                                                class="my-auto font-semibold text-base">Маржинальность</label>
                                             <div
                                                 class="w-1/3 h-7 text-center relative focus-within:[&>label]:z-0 focus-within:[&>input]:z-10">
                                                 <input
@@ -624,6 +980,7 @@ export default function Main() {
                                                     class="absolute inset-0 w-full h-full text-center bg-primary rounded-[10px] z-0 focus:outline-none focus:ring-2 focus:ring-accent duration-250"
                                                     value={model.inputs.margin}
                                                     onInput={(e) => inputMargin(e)}
+                                                    onChange={updateMargin}
                                                 />
                                                 <label
                                                     for="margin-input"
@@ -648,15 +1005,17 @@ export default function Main() {
                                                 max="100"
                                                 class="absolute inset-0 w-full h-2 rounded-lg appearance-none cursor-pointer bg-transparent z-20"
                                                 onInput={changeMargin}
+                                                onChange={updateMargin}
                                             />
                                         </div>
                                         <span class="flex justify-between">
                                         <p class="w-full text-start text-txttertiary">0</p>
                                         <p class="w-full text-end text-txttertiary">100%</p>
-                                    </span>
+                                        </span>
                                     </div>
                                     <Switch>
-                                        <Match when={() => model.business_type.toString() == "SaaS" || model.business_type.toString() == "Ecommerce"}>
+                                        <Match
+                                            when={() => model.business_type.toString() == "SaaS" || model.business_type.toString() == "Ecommerce"}>
                                             {/*ARPU */}
                                             <div class="relative mt-5">
                                                 <div class="flex justify-between">
@@ -668,6 +1027,7 @@ export default function Main() {
                                                             class="absolute inset-0 w-full h-full text-center bg-primary rounded-[10px] z-0 focus:outline-none focus:ring-2 focus:ring-accent duration-250"
                                                             value={model.inputs.arpu ?? 0}
                                                             onInput={(e) => inputArpu(e)}
+                                                            onChange={e => updateArpu(e, "text")}
                                                         />
                                                         <label
                                                             for="arpu-input"
@@ -693,12 +1053,13 @@ export default function Main() {
                                                         max="100"
                                                         class="absolute inset-0 w-full h-2 rounded-lg appearance-none cursor-pointer bg-transparent z-20"
                                                         onInput={changeArpu}
+                                                        onChange={e => updateArpu(e, "range")}
                                                     />
                                                 </div>
                                                 <span class="flex justify-between">
-                                                <p class="w-full text-start text-txttertiary">0</p>
-                                                <p class="w-full text-end text-txttertiary">1 000 000</p>
-                                            </span>
+                                            <p class="w-full text-start text-txttertiary">0</p>
+                                            <p class="w-full text-end text-txttertiary">1 000 000</p>
+                                        </span>
                                             </div>
                                             {/*Churn Rate */}
                                             <div class="relative mt-5">
@@ -712,6 +1073,7 @@ export default function Main() {
                                                             class="absolute inset-0 w-full h-full text-center bg-primary rounded-[10px] z-0 focus:outline-none focus:ring-2 focus:ring-accent duration-250"
                                                             value={model.inputs.churn_rate ?? 0}
                                                             onInput={(e) => inputChurnrate(e)}
+                                                            onChange={updateChurnRate}
                                                         />
                                                         <label
                                                             for="churnrate-input"
@@ -736,15 +1098,16 @@ export default function Main() {
                                                         max="100"
                                                         class="absolute inset-0 w-full h-2 rounded-lg appearance-none cursor-pointer bg-transparent z-20"
                                                         onInput={changeChurnrate}
+                                                        onChange={updateChurnRate}
                                                     />
                                                 </div>
                                                 <span class="flex justify-between">
-                                                    <p class="w-full text-start text-txttertiary">0</p>
-                                                    <p class="w-full text-end text-txttertiary">100%</p>
-                                                </span>
+                                                <p class="w-full text-start text-txttertiary">0</p>
+                                                <p class="w-full text-end text-txttertiary">100%</p>
+                                            </span>
                                             </div>
                                         </Match>
-                                        <Match when={model.business_type == BusinessType.Marketplace} >
+                                        <Match when={model.business_type.toString() == "Marketplace"}>
                                             {/*AOV */}
                                             <div class="relative mt-5">
                                                 <div class="flex justify-between">
@@ -756,6 +1119,7 @@ export default function Main() {
                                                             class="absolute inset-0 w-full h-full text-center bg-primary rounded-[10px] z-0 focus:outline-none focus:ring-2 focus:ring-accent duration-250"
                                                             value={model.inputs.aov ?? 0}
                                                             onInput={(e) => inputAov(e)}
+                                                            onChange={e => updateAov(e, "text")}
                                                         />
                                                         <label
                                                             for="aov-input"
@@ -782,17 +1146,19 @@ export default function Main() {
                                                         value="0"
                                                         class="absolute inset-0 w-full h-2 rounded-lg appearance-none cursor-pointer bg-transparent z-20"
                                                         onInput={changeAov}
+                                                        onChange={e => updateAov(e, "range")}
                                                     />
                                                 </div>
                                                 <span class="flex justify-between">
-                                                    <p class="w-full text-start text-txttertiary">0</p>
-                                                    <p class="w-full text-end text-txttertiary">1 000 000</p>
-                                                </span>
+                                                <p class="w-full text-start text-txttertiary">0</p>
+                                                <p class="w-full text-end text-txttertiary">1 000 000</p>
+                                            </span>
                                             </div>
                                             {/*Take Rate */}
                                             <div class="relative mt-5">
                                                 <div class="flex justify-between">
-                                                <label class="my-auto font-semibold text-base">Комиссия платформы</label>
+                                                    <label class="my-auto font-semibold text-base">Комиссия
+                                                        платформы</label>
                                                     <div
                                                         class="w-1/3 h-7 my-auto bg-primary rounded-[10px] text-center relative focus-within:[&>label]:z-0 focus-within:[&>input]:z-10">
                                                         <input
@@ -800,6 +1166,7 @@ export default function Main() {
                                                             class="absolute inset-0 w-full h-full text-center bg-primary rounded-[10px] z-0 focus:outline-none focus:ring-2 focus:ring-accent duration-250"
                                                             value={model.inputs.take_rate ?? 0}
                                                             onInput={(e) => inputTakerate(e)}
+                                                            onChange={updateTakerate}
                                                         />
                                                         <label
                                                             for="takerate-input"
@@ -825,17 +1192,18 @@ export default function Main() {
                                                         value="0"
                                                         class="absolute inset-0 w-full h-2 rounded-lg appearance-none cursor-pointer bg-transparent z-20"
                                                         onInput={changeTakerate}
+                                                        onChange={updateTakerate}
                                                     />
                                                 </div>
                                                 <span class="flex justify-between">
-                                                    <p class="w-full text-start text-txttertiary">0</p>
-                                                    <p class="w-full text-end text-txttertiary">100%</p>
-                                                </span>
+                                                <p class="w-full text-start text-txttertiary">0</p>
+                                                <p class="w-full text-end text-txttertiary">100%</p>
+                                            </span>
                                             </div>
                                             {/*Purchase Frequency*/}
                                             <div class="relative mt-5">
                                                 <div class="flex justify-between">
-                                                <label class="my-auto">Частота покупок в месяц</label>
+                                                    <label class="my-auto">Частота покупок в месяц</label>
                                                     <div
                                                         class="w-1/3 h-9 bg-secondary rounded-[10px] text-center relative focus-within:[&>label]:z-0 focus-within:[&>input]:z-10">
                                                         <input
@@ -843,6 +1211,7 @@ export default function Main() {
                                                             class="absolute inset-0 w-full h-full text-center bg-secondary rounded-[10px] z-0 focus:outline-none focus:ring-2 focus:ring-accent duration-250"
                                                             value={model.inputs.purchase_frequency ?? 0}
                                                             onInput={(e) => inputPurchaseFrequency(e)}
+                                                            onChange={updatePurchaseFrequency}
                                                         />
                                                         <label
                                                             for="purchase-frequency-input"
@@ -869,6 +1238,7 @@ export default function Main() {
                                                         value="1"
                                                         class="absolute inset-0 w-full h-2 rounded-lg appearance-none cursor-pointer bg-transparent z-20"
                                                         onInput={changePurchaseFrequency}
+                                                        onChange={updatePurchaseFrequency}
                                                     />
                                                 </div>
                                                 <p class="w-full text-end">100</p>
@@ -888,6 +1258,7 @@ export default function Main() {
                                                     class="absolute inset-0 w-full h-full text-center bg-primary rounded-[10px] z-0 focus:outline-none focus:ring-2 focus:ring-accent duration-250"
                                                     value={model.inputs.time_horizon}
                                                     onInput={(e) => inputTimeHorizons(e)}
+                                                    onChange={updateTimeHorizons}
                                                 />
                                                 <label
                                                     for="time-horizons-input"
@@ -911,9 +1282,10 @@ export default function Main() {
                                                 ref={inputRangeTimeHorizons}
                                                 min="0"
                                                 max="60"
-                                                value="24"
+                                                value={model.inputs.time_horizon}
                                                 class="absolute inset-0 w-full h-2 rounded-lg appearance-none cursor-pointer bg-transparent z-20"
                                                 onInput={changeTimeHorizons}
+                                                onChange={updateTimeHorizons}
                                             />
                                         </div>
                                         <span class="flex justify-between">
@@ -932,6 +1304,7 @@ export default function Main() {
                                                     class="absolute inset-0 w-full h-full text-center bg-primary rounded-[10px] z-0 focus:outline-none focus:ring-2 focus:ring-accent duration-250"
                                                     value={model.inputs.fixed_cost ?? 0}
                                                     onInput={(e) => inputFixedCost(e)}
+                                                    onChange={e => updateFixedCost(e, "text")}
                                                 />
                                                 <label
                                                     for="fixed-costs-input"
@@ -958,6 +1331,7 @@ export default function Main() {
                                                 value="1"
                                                 class="absolute inset-0 w-full h-2 rounded-lg appearance-none cursor-pointer bg-transparent z-20"
                                                 onInput={changeFixedCost}
+                                                onChange={e => updateFixedCost(e, "range")}
                                             />
                                         </div>
                                         <span class="flex justify-between">
@@ -978,6 +1352,7 @@ export default function Main() {
                                                             class="absolute inset-0 w-full h-full text-center bg-primary rounded-[10px] z-0 focus:outline-none focus:ring-2 focus:ring-accent duration-250"
                                                             value={model.inputs.expansion_revenue ?? 0}
                                                             onInput={(e) => inputExpRevenue(e)}
+                                                            onChange={updateExpRevenue}
                                                         />
                                                         <label
                                                             for="exp-revenue-input"
@@ -1003,6 +1378,7 @@ export default function Main() {
                                                         value="0"
                                                         class="absolute inset-0 w-full h-2 rounded-lg appearance-none cursor-pointer bg-transparent z-20"
                                                         onInput={changeExpRevenue}
+                                                        onChange={updateExpRevenue}
                                                     />
                                                 </div>
                                                 <span class="flex justify-between">
@@ -1066,6 +1442,7 @@ export default function Main() {
                                                             class="absolute inset-0 w-full h-full text-center bg-primary rounded-[10px] z-0 focus:outline-none focus:ring-2 focus:ring-accent duration-250"
                                                             value={model.inputs.aov ?? 0}
                                                             onInput={(e) => inputAov(e)}
+                                                            onChange={e => updateAov(e, "text")}
                                                         />
                                                         <label
                                                             for="aov-input"
@@ -1092,6 +1469,7 @@ export default function Main() {
                                                         value="0"
                                                         class="absolute inset-0 w-full h-2 rounded-lg appearance-none cursor-pointer bg-transparent z-20"
                                                         onInput={changeAov}
+                                                        onChange={e => updateAov(e, "range")}
                                                     />
                                                 </div>
                                                 <span class="flex justify-between">
@@ -1110,6 +1488,7 @@ export default function Main() {
                                                             class="absolute inset-0 w-full h-full text-center bg-primary rounded-[10px] z-0 focus:outline-none focus:ring-2 focus:ring-accent duration-250"
                                                             value={model.inputs.purchase_frequency ?? 0}
                                                             onInput={(e) => inputPurchaseFrequency(e)}
+                                                            onChange={updatePurchaseFrequency}
                                                         />
                                                         <label
                                                             for="purchase-frequency-input"
@@ -1136,6 +1515,7 @@ export default function Main() {
                                                         value="1"
                                                         class="absolute inset-0 w-full h-2 rounded-lg appearance-none cursor-pointer bg-transparent z-20"
                                                         onInput={changePurchaseFrequency}
+                                                        onChange={updatePurchaseFrequency}
                                                     />
                                                 </div>
                                                 <span class="flex justify-between">
@@ -1156,6 +1536,7 @@ export default function Main() {
                                                             class="absolute inset-0 w-full h-full text-center bg-primary rounded-[10px] z-0 focus:outline-none focus:ring-2 focus:ring-accent duration-250"
                                                             value={model.inputs.expansion_revenue ?? 0}
                                                             onInput={(e) => inputExpRevenue(e)}
+                                                            onChange={updateExpRevenue}
                                                         />
                                                         <label
                                                             for="exp-revenue-input"
@@ -1181,6 +1562,7 @@ export default function Main() {
                                                         value="0"
                                                         class="absolute inset-0 w-full h-2 rounded-lg appearance-none cursor-pointer bg-transparent z-20"
                                                         onInput={changeExpRevenue}
+                                                        onChange={updateExpRevenue}
                                                     />
                                                 </div>
                                                 <span class="flex justify-between">
@@ -1387,10 +1769,10 @@ export default function Main() {
                                         class="w-full h-max bg-secondary rounded-[10px] p-4 flex gap-4 flex-col justify-between font-semibold">
                                         <h2 class="text-xl">LTV/CAC</h2>
                                         <span class="text-2xl">{model.calculated.ltv_cac.value.toFixed(1)}</span>
-                                        <div class="flex gap-2 items-center ">
+                                        <div class="flex gap-1 items-center ">
                                             <div
-                                                class={statusToBgColor(model.calculated.ltv_cac.status) + " w-5 h-5 rounded-full"}/>
-                                            <h4 class={"text-h3 font-semibold " + statusToTextColor(model.calculated.ltv_cac.status)}>{statusToString(model.calculated.ltv_cac.status)}</h4>
+                                                class={statusToBgColor(model.calculated.ltv_cac.status) + " w-3 h-3 rounded-full"}/>
+                                            <h4 class={"text-lg font-semibold " + statusToTextColor(model.calculated.ltv_cac.status)}>{statusToString(model.calculated.ltv_cac.status)}</h4>
                                         </div>
                                     </section>
                                     <section
@@ -1404,10 +1786,10 @@ export default function Main() {
                                                     return "99+"
                                             }
                                         } мес</span>
-                                        <div class="flex gap-2 items-center">
+                                        <div class="flex gap-1 items-center">
                                             <div
-                                                class={statusToBgColor(model.calculated.payback_period.status) + " w-5 h-5 rounded-full"}/>
-                                            <h4 class={"text-h3  " + statusToTextColor(model.calculated.payback_period.status) + " text-base"}>{statusToString(model.calculated.payback_period.status)}</h4>
+                                                class={statusToBgColor(model.calculated.payback_period.status) + " w-3 h-3 rounded-full"}/>
+                                            <h4 class={"text-lg  " + statusToTextColor(model.calculated.payback_period.status) + " text-base"}>{statusToString(model.calculated.payback_period.status)}</h4>
                                         </div>
                                     </section>
                                 </div>
@@ -1416,7 +1798,7 @@ export default function Main() {
                                     <h2 class="font-semibold text-xl">Точка безубыточности</h2>
                                     <span class="font-semibold text-3xl">
                                         {() => {
-                                            let payback = Number(model.calculated.payback_period.value.toFixed(0));
+                                            let payback = Number(Math.ceil(model.calculated.payback_period.value).toFixed(0));
                                             if (payback % 10 == 1)
                                                 return `${payback} клиент`;
                                             else if (payback % 10 > 1 && payback % 10 < 5)
@@ -1430,7 +1812,6 @@ export default function Main() {
                             </div>
                         </section>
                     </div>
-
                 </main>
                 <footer class="mt-auto w-full flex justify-center">
                     <button class="font-medium hover:text-accent duration-250"

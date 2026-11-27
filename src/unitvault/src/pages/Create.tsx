@@ -21,6 +21,17 @@ export default function Create() {
     let selectType = (event: Event, num: number) => {
         event.preventDefault();
         setType(num);
+
+        if (num == 0)
+            setModel("business_type", BusinessType.SaaS);
+        else if (num == 1)
+            setModel("business_type", BusinessType.Ecommerce);
+        else if (num == 2)
+            setModel("business_type", BusinessType.Marketplace);
+        else if (num == 3)
+            setModel("business_type", BusinessType.Custom);
+
+        reloadUIMetrics();
     }
 
     //Select CAC
@@ -38,7 +49,12 @@ export default function Create() {
         
     }
     let inputCac = (event: InputEvent) => {
-        let cac = Number(event.currentTarget.value);
+        let cac = 1;
+
+        let rawValue = event.currentTarget.value.replace(/[^0-9.]/g, '');
+        if(rawValue == "" || !rawValue){}
+        else
+            cac = Number(rawValue);
 
         if(cac < 0 || cac > 100000) {
 
@@ -71,7 +87,12 @@ export default function Create() {
         
     }
     let inputArpu = (event: InputEvent) => {
-        let arpu = Number(event.currentTarget.value);
+        let arpu = 1;
+
+        let rawValue = event.currentTarget.value.replace(/[^0-9.]/g, '');
+        if(rawValue == "" || !rawValue){}
+        else
+            arpu = Number(rawValue);
 
         if(arpu < 0 || arpu > 1000000) {
 
@@ -102,7 +123,12 @@ export default function Create() {
         
     }
     let inputMargin = (event: InputEvent) => {
-        let margin = Number(event.currentTarget.value);
+        let margin = 1;
+
+        let rawValue = event.currentTarget.value.replace(/[^0-9.]/g, '');
+        if(rawValue == "" || !rawValue){}
+        else
+            margin = Number(rawValue);
 
         if(margin < 0 || margin > 100) {
 
@@ -130,7 +156,12 @@ export default function Create() {
         
     }
     let inputChurnrate = (event: InputEvent) => {
-        let churnRate = Number(event.currentTarget.value);
+        let churnRate = 1;
+
+        let rawValue = event.currentTarget.value.replace(/[^0-9.]/g, '');
+        if(rawValue == "" || !rawValue){}
+        else
+            churnRate = Number(rawValue);
 
         if(churnRate < 0 || churnRate > 100) {
 
@@ -160,7 +191,12 @@ export default function Create() {
 
     }
     let inputTimeHorizons = (event: InputEvent) => {
-        let time_horizon = Number(event.currentTarget.value);
+        let time_horizon = 1;
+
+        let rawValue = event.currentTarget.value.replace(/[^0-9.]/g, '');
+        if(rawValue == "" || !rawValue){}
+        else
+            time_horizon = Number(rawValue);
 
         if(time_horizon < 0 || time_horizon > 60) {
 
@@ -193,7 +229,12 @@ export default function Create() {
 
     }
     let inputFixedCost = (event: InputEvent) => {
-        let fixed_cost = Number(event.currentTarget.value);
+        let fixed_cost = 1;
+
+        let rawValue = event.currentTarget.value.replace(/[^0-9.]/g, '');
+        if(rawValue == "" || !rawValue){}
+        else
+            fixed_cost = Number(rawValue);
 
         if(fixed_cost < 0 || fixed_cost > 1000000) {
 
@@ -224,7 +265,12 @@ export default function Create() {
 
     }
     let inputExpRevenue = (event: InputEvent) => {
-        let exp_revenue = Number(event.currentTarget.value);
+        let exp_revenue = 1;
+
+        let rawValue = event.currentTarget.value.replace(/[^0-9.]/g, '');
+        if(rawValue == "" || !rawValue){}
+        else
+            exp_revenue = Number(rawValue);
 
         if(exp_revenue < 0 || exp_revenue > 100) {
 
@@ -252,7 +298,12 @@ export default function Create() {
 
     }
     let inputDiscountRate = (event: InputEvent) => {
-        let discount_rate = Number(event.currentTarget.value);
+        let discount_rate = 1;
+
+        let rawValue = event.currentTarget.value.replace(/[^0-9.]/g, '');
+        if(rawValue == "" || !rawValue){}
+        else
+            discount_rate = Number(rawValue);
 
         if(discount_rate < 0 || discount_rate > 100) {
 
@@ -282,7 +333,12 @@ export default function Create() {
 
     }
     let inputAov = (event: InputEvent) => {
-        let aov = Number(event.currentTarget.value);
+        let aov = 1;
+
+        let rawValue = event.currentTarget.value.replace(/[^0-9.]/g, '');
+        if(rawValue == "" || !rawValue){}
+        else
+            aov = Number(rawValue);
 
         if(aov < 0 || aov > 1000000) {
 
@@ -313,7 +369,12 @@ export default function Create() {
 
     }
     let inputTakerate = (event: InputEvent) => {
-        let takeRate = Number(event.currentTarget.value);
+        let take_rate = 1;
+
+        let rawValue = event.currentTarget.value.replace(/[^0-9.]/g, '');
+        if(rawValue == "" || !rawValue){}
+        else
+            take_rate = Number(rawValue);
 
         if(takeRate < 0 || takeRate > 100) {
 
@@ -333,7 +394,12 @@ export default function Create() {
     let progressPurchaseFrequency: HTMLDivElement | undefined;
     let inputRangePurchaseFrequency: HTMLInputElement | undefined;
     let inputPurchaseFrequency = (event: InputEvent) => {
-        let purchase_frequency = Number(event.currentTarget.value);
+        let purchase_frequency = 1;
+
+        let rawValue = event.currentTarget.value.replace(/[^0-9.]/g, '');
+        if(rawValue == "" || !rawValue){}
+        else
+            purchase_frequency = Number(rawValue);
 
         if(purchase_frequency < 0 || purchase_frequency > 100) {
 
@@ -362,9 +428,11 @@ export default function Create() {
     }
 
     let createNewModel = () => {
+        let new_model: RequestCreateModel = undefined;
+
         switch (model.business_type) {
             case BusinessType.SaaS:
-                let new_model: RequestCreateModel = {
+                new_model = {
                     name: model.name,
                     business_type: "SaaS",
                     inputs: {
@@ -381,24 +449,58 @@ export default function Create() {
                         take_rate: 0
                     }
                 };
-
-                invoke("create_new_model", { dto: new_model })
-                    .then(r => {
-                        if(r === "success") {
-                            console.log("create success!!!");
-                            navigate("/main");
-                        }
-                    }).catch(e => {
-                        console.error(e)
-                    });
                 break;
             case BusinessType.Ecommerce:
+                new_model = {
+                    name: model.name,
+                    business_type: "Ecommerce",
+                    inputs: {
+                        cac: model.inputs.cac,
+                        margin: model.inputs.margin,
+                        time_horizon: model.inputs.time_horizon,
+                        churn_rate: model.inputs.churn_rate,
+                        arpu: model.inputs.arpu,
+                        fixed_cost: model.inputs.fixed_cost,
+                        expansion_revenue: 0,
+                        discount_rate: 0,
+                        aov: model.inputs.aov,
+                        purchase_frequency: model.inputs.purchase_frequency,
+                        take_rate: 0
+                    }
+                };
                 break;
             case BusinessType.Marketplace:
+                new_model = {
+                    name: model.name,
+                    business_type: "Marketplace",
+                    inputs: {
+                        cac: model.inputs.cac,
+                        margin: model.inputs.margin,
+                        time_horizon: model.inputs.time_horizon,
+                        churn_rate: 0,
+                        arpu: 0,
+                        fixed_cost: model.inputs.fixed_cost,
+                        expansion_revenue: model.inputs.expansion_revenue,
+                        discount_rate: 0,
+                        aov: model.inputs.aov,
+                        purchase_frequency: model.inputs.purchase_frequency,
+                        take_rate: model.inputs.take_rate
+                    }
+                };
                 break;
             case BusinessType.Custom:
                 break;
         }
+        console.log(new_model.business_type);
+        invoke("create_new_model", { dto: new_model })
+            .then(r => {
+                if(r === "success") {
+                    console.log("create success!!!");
+                    navigate("/main");
+                }
+            }).catch(e => {
+            console.error(e)
+        });
     }
     let widthFromValue = (metric: MetricKey, value: number)=> {
         if(metric == "cac")
@@ -420,7 +522,7 @@ export default function Create() {
             case "fixed_cost": return [inputRangeFixedCost, progressFixedCost]; break;
             case "expansion_revenue": return [inputRangeExpRevenue, progressExpRevenue]; break;
             case "discount_rate": return [inputRangeDiscountRate, progressDiscountRate]; break;
-            case "aov": return [inputRangeAov, progressAov, setAovProgress]; break;
+            case "aov": return [inputRangeAov, progressAov]; break;
             case "take_rate": return [inputRangeTakerate, progressTakerate]; break;
             case "purchase_frequency": return [inputRangePurchaseFrequency, progressPurchaseFrequency]; break;
         }

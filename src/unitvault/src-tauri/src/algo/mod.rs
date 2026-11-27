@@ -22,8 +22,8 @@ impl UnitModel {
             ltv = (arpu * (self.inputs.margin / dec!(100)))
                 / churn_rate;
         } else if self.business_type == BusinessType::Ecommerce {
-            let aov = match self.inputs.arpu {
-                Some(arpu) => arpu,
+            let aov = match self.inputs.aov {
+                Some(aov) => aov,
                 None => return Err(Error::from(ModelError::AovNotFound))
             };
             let purchase_frequency = match self.inputs.purchase_frequency {
@@ -34,13 +34,11 @@ impl UnitModel {
                 Some(churn_rate) => dec!(1) / churn_rate,
                 None => return Err(Error::from(ModelError::ChurnRateNotFound))
             };
-            ltv = aov *
-                (self.inputs.margin / dec!(100)) *
-                purchase_frequency *
-                (dec!(1) / customer_lifespan);
+
+            ltv = aov * purchase_frequency * (self.inputs.margin / dec!(100)) * customer_lifespan;
         } else if self.business_type == BusinessType::Marketplace {
-            let aov = match self.inputs.arpu {
-                Some(arpu) => arpu,
+            let aov = match self.inputs.aov {
+                Some(aov) => aov,
                 None => return Err(Error::from(ModelError::AovNotFound))
             };
             let purchase_frequency = match self.inputs.purchase_frequency {
@@ -51,15 +49,15 @@ impl UnitModel {
                 Some(take_rate) => take_rate / dec!(100),
                 None => return Err(Error::from(ModelError::TakeRateNotFound))
             };
-            let customer_lifespan = match self.inputs.churn_rate {
+            /*let customer_lifespan = match self.inputs.churn_rate {
                 Some(churn_rate) => dec!(1) / churn_rate,
                 None => return Err(Error::from(ModelError::ChurnRateNotFound))
-            };
+            };*/
             ltv = aov *
-                self.inputs.take_rate.unwrap() *
+                take_rate *
                 purchase_frequency *
-                self.inputs.margin *
-                customer_lifespan;
+                self.inputs.margin;
+                //customer_lifespan
         } else {
             //TODO: Сделать отработку для варианта Custom
         }
@@ -87,8 +85,8 @@ impl UnitModel {
             };
             payback = self.inputs.cac / (arpu * (self.inputs.margin / dec!(100)));
         } else if self.business_type == BusinessType::Ecommerce || self.business_type == BusinessType::Marketplace {
-            let aov = match self.inputs.arpu {
-                Some(arpu) => arpu,
+            let aov = match self.inputs.aov {
+                Some(aov) => aov,
                 None => return Err(Error::from(ModelError::AovNotFound))
             };
             let purchase_frequency = match self.inputs.purchase_frequency {
@@ -98,7 +96,11 @@ impl UnitModel {
 
             // Здесь учитывается, будто purchase_frequency берется за год
             //TODO: Проработать момент с purshace_frequency, чтобы он настраивался и выбирался период, за который он берется
-            payback = self.inputs.cac / ((aov * purchase_frequency / dec!(12)) * self.inputs.margin);
+            if(aov == dec!(0) || purchase_frequency == dec!(0)) {
+                payback = dec!(100);
+            } else {
+                payback = self.inputs.cac / ((aov * purchase_frequency / dec!(12)) * self.inputs.margin);
+            }
         } else {
             //TODO: Сделать отработку для варианта Custom
         }
@@ -133,7 +135,7 @@ impl UnitModel {
 
             break_even = fixed_cost / (arpu * self.inputs.margin);
         } else if self.business_type == BusinessType::Marketplace {
-            let aov = match self.inputs.arpu {
+            let aov = match self.inputs.aov {
                 Some(aov) => aov,
                 None => return Err(Error::from(ModelError::AovNotFound))
             };
@@ -146,7 +148,11 @@ impl UnitModel {
                 None => return Err(Error::from(ModelError::TakeRateNotFound))
             };
 
-            break_even = fixed_cost / ((aov * self.inputs.margin) - (aov * take_rate));
+            if(aov == dec!(0)) {
+                break_even = dec!(999);
+            } else {
+                break_even = fixed_cost / ((aov * self.inputs.margin) - (aov * take_rate));
+            }
         }
 
         Ok(break_even)
@@ -246,7 +252,7 @@ impl UnitModel {
             Ok(ltv_cac) => {
                 let mut ltv_cac_with_mark = MetricWithMark {
                     value: ltv_cac,
-                    status: MetricStatus::Info
+                    status: MetricStatus::Great
                 };
                 if ltv_cac < dec!(1) {
                     ltv_cac_with_mark.status = MetricStatus::Critical;
@@ -307,19 +313,21 @@ impl UnitModel {
             Err(err) => return Err(err)
         };
 
+        // Временное решения для отладки создания новых моделей
+        //TODO: (UNV-14) Найти формулы для остальных типов моделей, кроме SaaS
         let retention_curve: Vec<PointStatistic> = match self.retention_curve(){
             Ok(retention_curve) => retention_curve,
-            Err(err) => return Err(err)
+            Err(err) => Vec::new()
         };
 
         let ltv_accumulation: Vec<PointStatistic> = match self.ltv_accumulation(){
             Ok(ltv_accumulation) => ltv_accumulation,
-            Err(err) => return Err(err)
+            Err(err) => Vec::new()
         };
 
         let sensitivity_analysis: Vec<PointStatistic> = match self.sensitivity_analysis(){
             Ok(sensitivity_analysis) => sensitivity_analysis,
-            Err(err) => return Err(err)
+            Err(err) => Vec::new()
         };
 
         let calc = CalculateMetrics {

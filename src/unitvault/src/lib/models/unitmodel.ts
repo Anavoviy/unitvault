@@ -30,7 +30,7 @@ export type DTOUnitModel = {
 
 export function dflt(){
     let inputs: ModelInputs = {
-        aov: null,
+        aov: 0,
         arpu: 500,
         cac: 5000,
         churn_rate: 4,

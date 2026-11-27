@@ -10,7 +10,7 @@ use serde::Deserialize;
 use std::sync::Mutex;
 use tauri::EventTarget::App;
 use crate::models::UnitModel;
-use crate::commands::{get_open_filepath, load_file, get_current_model, create_new_model};
+use crate::commands::{get_open_filepath, load_file, get_current_model, create_new_model, update_model};
 
 #[derive(Default)]
 pub struct AppState {
@@ -24,7 +24,7 @@ pub fn run() {
             app.manage(Mutex::new(AppState::default()));
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![get_open_filepath, load_file, get_current_model, create_new_model])
+        .invoke_handler(tauri::generate_handler![get_open_filepath, load_file, get_current_model, create_new_model, update_model])
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_fs::init())
         .plugin(tauri_plugin_opener::init())

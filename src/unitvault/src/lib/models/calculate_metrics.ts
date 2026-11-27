@@ -47,3 +47,8 @@ export type CalculateMetrics = {
     ltv_accumulation: PointStatistic[],
     sensitivity_analysis: PointStatistic[],
 }
+
+export type ResponseCalculatedMetrics = {
+    id: string,
+    calculated: CalculateMetrics
+}

@@ -151,7 +151,7 @@ impl UnitModel {
         UnitModel {
             id: String::from(Uuid::now_v7()),
             name,
-            business_type: BusinessType::SaaS,
+            business_type: BusinessType::Ecommerce,
 
             inputs : InputMetrics {
                 cac: inputs.cac,
@@ -178,7 +178,7 @@ impl UnitModel {
         UnitModel {
             id: String::from(Uuid::now_v7()),
             name,
-            business_type: BusinessType::SaaS,
+            business_type: BusinessType::Marketplace,
 
             inputs : InputMetrics {
                 cac: inputs.cac,

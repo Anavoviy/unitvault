@@ -74,6 +74,34 @@ pub fn create_new_model(dto: RequestCreateModel, app_state: State<Mutex<AppState
                 }
             )
         },
+        BusinessType::Ecommerce => {
+            UnitModel::create_ecom(dto.name,
+                EcomInputs {
+                    cac: dto.inputs.cac,
+                    margin: dto.inputs.margin,
+                    time_horizon: dto.inputs.time_horizon.to_u8().unwrap(),
+                    arpu: dto.inputs.arpu,
+                    churn_rate: dto.inputs.churn_rate,
+                    aov: dto.inputs.aov,
+                    purchase_frequency: dto.inputs.purchase_frequency,
+                    fixed_cost: Some(dto.inputs.fixed_cost),
+                }
+            )
+        },
+        BusinessType::Marketplace => {
+            UnitModel::create_marketplace(dto.name,
+                MarketplaceInputs {
+                    cac: dto.inputs.cac,
+                    margin: dto.inputs.margin,
+                    time_horizon: 0,
+                    aov: dto.inputs.aov,
+                    purchase_frequency: dto.inputs.purchase_frequency,
+                    take_rate: dto.inputs.take_rate,
+                    fixed_cost: Some(dto.inputs.fixed_cost),
+                    expansion_revenue: Some(dto.inputs.expansion_revenue),
+                }
+            )
+        }
         /*BusinessType::Ecommerce => UnitModel::create_ecom(dto.name, EcomInputs {
             cac: dto.inputs.cac,
             margin: dto.inputs.margin,
