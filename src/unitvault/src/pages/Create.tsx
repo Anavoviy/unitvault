@@ -1,6 +1,6 @@
 import {A, useNavigate} from "@solidjs/router";
 import {openUrl} from "@tauri-apps/plugin-opener";
-import {createSignal, Match, Switch} from "solid-js";
+import {createEffect, createSignal, Match, Switch} from "solid-js";
 import {createStore} from "solid-js/store";
 import {BusinessType, dflt, UnitModel} from "../lib/models/unitmodel.ts";
 import {RequestCreateModel} from "../lib/models/create_model_data.ts";
@@ -9,6 +9,15 @@ import Container from "../ui/container.tsx";
 import numberWithSpaces from "../lib/tools/number_with_space.ts";
 import {MetricKey} from "../lib/ui/types.ts";
 
+type InputErrors = {
+    cac: boolean,
+    arpu: boolean,
+    margin: boolean,
+    churn_rate: boolean,
+    aov: boolean,
+    take_rate: boolean,
+    purchase_frequency: boolean
+}
 
 export default function Create() {
     const navigate = useNavigate();
@@ -17,6 +26,17 @@ export default function Create() {
     const [type, setType] = createSignal(0);
 
     const [isOptional, setIsOptional] = createSignal(false);
+
+    const [inputErrors, setInputErrors] = createStore<InputErrors>({
+        cac: false,
+        arpu: false,
+        margin: false,
+        churn_rate: false,
+        aov: false,
+        take_rate: false,
+        purchase_frequency: false
+    });
+    const [isValid, setIsValid] = createSignal(false);
 
     let selectType = (event: Event, num: number) => {
         event.preventDefault();
@@ -369,12 +389,12 @@ export default function Create() {
 
     }
     let inputTakerate = (event: InputEvent) => {
-        let take_rate = 1;
+        let takeRate = 1;
 
         let rawValue = event.currentTarget.value.replace(/[^0-9.]/g, '');
         if(rawValue == "" || !rawValue){}
         else
-            take_rate = Number(rawValue);
+            takeRate = Number(rawValue);
 
         if(takeRate < 0 || takeRate > 100) {
 
@@ -427,7 +447,104 @@ export default function Create() {
 
     }
 
+    let validate = () => {
+        let valid = true;
+
+        setInputErrors({
+            cac: false,
+            arpu: false,
+            margin: false,
+            churn_rate: false,
+            aov: false,
+            take_rate: false,
+            purchase_frequency: false
+        });
+
+        if(model.name == "")
+            valid = false;
+
+        switch (model.business_type){
+            case BusinessType.SaaS:
+                if(model.inputs.cac == 0) {
+                    valid = false;
+                    setInputErrors("cac", true);
+                }
+                if(model.inputs.arpu == 0) {
+                    valid = false;
+                    setInputErrors("arpu", true);
+                }
+                if(model.inputs.margin == 0) {
+                    valid = false;
+                    setInputErrors("margin", true);
+                }
+                if(model.inputs.churn_rate == 0) {
+                    valid = false;
+                    setInputErrors("churn_rate", true);
+                }
+                break;
+            case BusinessType.Ecommerce:
+                if(model.inputs.cac == 0) {
+                    valid = false;
+                    setInputErrors("cac", true);
+                }
+                if(model.inputs.arpu == 0) {
+                    valid = false;
+                    setInputErrors("arpu", true);
+                }
+                if(model.inputs.margin == 0) {
+                    valid = false;
+                    setInputErrors("margin", true);
+                }
+                if(model.inputs.churn_rate == 0) {
+                    valid = false;
+                    setInputErrors("churn_rate", true);
+                }
+                break;
+            case BusinessType.Marketplace:
+                if(model.inputs.cac == 0) {
+                    valid = false;
+                    setInputErrors("cac", true);
+                }
+                if(model.inputs.aov == 0) {
+                    valid = false;
+                    setInputErrors("aov", true);
+                }
+                if(model.inputs.margin == 0) {
+                    valid = false;
+                    setInputErrors("margin", true);
+                }
+                if(model.inputs.take_rate == 0) {
+                    valid = false;
+                    setInputErrors("take_rate", true);
+                }
+                if(model.inputs.purchase_frequency == 0) {
+                    valid = false;
+                    setInputErrors("purchase_frequency", true);
+                }
+                break;
+        }
+
+        setIsValid(valid)
+        return valid;
+    }
+
+    createEffect(() => {
+        validate()
+    }, [
+        model.business_type,
+        model.inputs.cac,
+        model.inputs.arpu,
+        model.inputs.margin,
+        model.inputs.churn_rate,
+        model.inputs.take_rate,
+        model.inputs.purchase_frequency,
+        model.name
+    ]);
+
     let createNewModel = () => {
+        if(!validate())
+            return;
+
         let new_model: RequestCreateModel = undefined;
 
         switch (model.business_type) {
@@ -617,12 +734,13 @@ export default function Create() {
                                 <Match when={!isOptional()}>
 
                                     {/*CAC */}
-                                    <div class="w-[48%] relative">
+                                    <div class={"w-[48%] relative "}>
                                         <div class="flex justify-between">
                                             <label class="my-auto">CAC (Стоимость привлечения)</label>
                                             <div class="w-1/3 h-9 bg-secondary rounded-[10px] text-center relative focus-within:[&>label]:z-0 focus-within:[&>input]:z-10">
                                                 <input
                                                     id="cac-input"
+                                                    maxLength={6}
                                                     class="absolute inset-0 w-full h-full text-center bg-secondary rounded-[10px] z-0 focus:outline-none focus:ring-2 focus:ring-accent duration-250"
                                                     value={model.inputs.cac}
                                                     onInput={(e) => inputCac(e)}
@@ -663,6 +781,7 @@ export default function Create() {
                                             <div class="w-1/3 h-9 bg-secondary rounded-[10px] text-center relative focus-within:[&>label]:z-0 focus-within:[&>input]:z-10">
                                                 <input
                                                     id="margin-input"
+                                                    maxLength={3}
                                                     class="absolute inset-0 w-full h-full text-center bg-secondary rounded-[10px] z-0 focus:outline-none focus:ring-2 focus:ring-accent duration-250"
                                                     value={model.inputs.margin}
                                                     onInput={(e) => inputMargin(e)}
@@ -706,6 +825,7 @@ export default function Create() {
                                                     <div class="w-1/3 h-9 bg-secondary rounded-[10px] text-center relative focus-within:[&>label]:z-0 focus-within:[&>input]:z-10">
                                                         <input
                                                             id="arpu-input"
+                                                            maxLength={7}
                                                             class="absolute inset-0 w-full h-full text-center bg-secondary rounded-[10px] z-0 focus:outline-none focus:ring-2 focus:ring-accent duration-250"
                                                             value={model.inputs.arpu ?? 0}
                                                             onInput={(e) => inputArpu(e)}
@@ -747,6 +867,7 @@ export default function Create() {
                                                     <div class="w-1/3 h-9 bg-secondary rounded-[10px] text-center relative focus-within:[&>label]:z-0 focus-within:[&>input]:z-10">
                                                         <input
                                                             id="churnrate-input"
+                                                            maxLength={3}
                                                             class="absolute inset-0 w-full h-full text-center bg-secondary rounded-[10px] z-0 focus:outline-none focus:ring-2 focus:ring-accent duration-250"
                                                             value={model.inputs.churn_rate ?? 0}
                                                             onInput={(e) => inputChurnrate(e)}
@@ -787,6 +908,7 @@ export default function Create() {
                                                     <div class="w-1/3 h-9 bg-secondary rounded-[10px] text-center relative focus-within:[&>label]:z-0 focus-within:[&>input]:z-10">
                                                         <input
                                                             id="aov-input"
+                                                            maxLength={7}
                                                             class="absolute inset-0 w-full h-full text-center bg-secondary rounded-[10px] z-0 focus:outline-none focus:ring-2 focus:ring-accent duration-250"
                                                             value={model.inputs.aov ?? 0}
                                                             onInput={(e) => inputAov(e)}
@@ -826,6 +948,7 @@ export default function Create() {
                                                     <div class="w-1/3 h-9 bg-secondary rounded-[10px] text-center relative focus-within:[&>label]:z-0 focus-within:[&>input]:z-10">
                                                         <input
                                                             id="takerate-input"
+                                                            maxLength={3}
                                                             class="absolute inset-0 w-full h-full text-center bg-secondary rounded-[10px] z-0 focus:outline-none focus:ring-2 focus:ring-accent duration-250"
                                                             value={model.inputs.take_rate ?? 0}
                                                             onInput={(e) => inputTakerate(e)}
@@ -864,6 +987,7 @@ export default function Create() {
                                                     <div class="w-1/3 h-9 bg-secondary rounded-[10px] text-center relative focus-within:[&>label]:z-0 focus-within:[&>input]:z-10">
                                                         <input
                                                             id="purchase-frequency-input"
+                                                            maxLength={3}
                                                             class="absolute inset-0 w-full h-full text-center bg-secondary rounded-[10px] z-0 focus:outline-none focus:ring-2 focus:ring-accent duration-250"
                                                             value={model.inputs.purchase_frequency ?? 0}
                                                             onInput={(e) => inputPurchaseFrequency(e)}
@@ -908,6 +1032,7 @@ export default function Create() {
                                             <div class="w-1/3 h-9 bg-secondary rounded-[10px] text-center relative focus-within:[&>label]:z-0 focus-within:[&>input]:z-10">
                                                 <input
                                                     id="time-horizons-input"
+                                                    maxLength={2}
                                                     class="absolute inset-0 w-full h-full text-center bg-secondary rounded-[10px] z-0 focus:outline-none focus:ring-2 focus:ring-accent duration-250"
                                                     value={model.inputs.time_horizon}
                                                     onInput={(e) => inputTimeHorizons(e)}
@@ -949,6 +1074,7 @@ export default function Create() {
                                             <div class="w-1/3 h-9 bg-secondary rounded-[10px] text-center relative focus-within:[&>label]:z-0 focus-within:[&>input]:z-10">
                                                 <input
                                                     id="fixed-costs-input"
+                                                    maxLength={7}
                                                     class="absolute inset-0 w-full h-full text-center bg-secondary rounded-[10px] z-0 focus:outline-none focus:ring-2 focus:ring-accent duration-250"
                                                     value={model.inputs.fixed_cost ?? 0}
                                                     onInput={(e) => inputFixedCost(e)}
@@ -989,10 +1115,12 @@ export default function Create() {
                                             {/*Expansion Revenue */}
                                             <div class="w-[48%] relative mt-5">
                                                 <div class="flex justify-between">
+
                                                     <label class="my-auto">Доп. выручка от существующих клиентов</label>
                                                     <div class="w-1/3 h-9 bg-secondary rounded-[10px] text-center relative focus-within:[&>label]:z-0 focus-within:[&>input]:z-10">
                                                         <input
                                                             id="exp-revenue-input"
+                                                            maxLength={3}
                                                             class="absolute inset-0 w-full h-full text-center bg-secondary rounded-[10px] z-0 focus:outline-none focus:ring-2 focus:ring-accent duration-250"
                                                             value={model.inputs.expansion_revenue ?? 0}
                                                             onInput={(e) => inputExpRevenue(e)}
@@ -1032,6 +1160,7 @@ export default function Create() {
                                                     <div class="w-1/3 h-9 bg-secondary rounded-[10px] text-center relative focus-within:[&>label]:z-0 focus-within:[&>input]:z-10">
                                                         <input
                                                             id="discount-rate-input"
+                                                            maxLength={3}
                                                             class="absolute inset-0 w-full h-full text-center bg-secondary rounded-[10px] z-0 focus:outline-none focus:ring-2 focus:ring-accent duration-250"
                                                             value={model.inputs.discount_rate ?? 0}
                                                             onInput={(e) => inputDiscountRate(e)}
@@ -1072,6 +1201,7 @@ export default function Create() {
                                                     <div class="w-1/3 h-9 bg-secondary rounded-[10px] text-center relative focus-within:[&>label]:z-0 focus-within:[&>input]:z-10">
                                                         <input
                                                             id="aov-input"
+                                                            maxLength={7}
                                                             class="absolute inset-0 w-full h-full text-center bg-secondary rounded-[10px] z-0 focus:outline-none focus:ring-2 focus:ring-accent duration-250"
                                                             value={model.inputs.aov ?? 0}
                                                             onInput={(e) => inputAov(e)}
@@ -1111,6 +1241,7 @@ export default function Create() {
                                                     <div class="w-1/3 h-9 bg-secondary rounded-[10px] text-center relative focus-within:[&>label]:z-0 focus-within:[&>input]:z-10">
                                                         <input
                                                             id="purchase-frequency-input"
+                                                            maxLength={3}
                                                             class="absolute inset-0 w-full h-full text-center bg-secondary rounded-[10px] z-0 focus:outline-none focus:ring-2 focus:ring-accent duration-250"
                                                             value={model.inputs.purchase_frequency ?? 0}
                                                             onInput={(e) => inputPurchaseFrequency(e)}
@@ -1153,6 +1284,7 @@ export default function Create() {
                                                     <div class="w-1/3 h-9 bg-secondary rounded-[10px] text-center relative focus-within:[&>label]:z-0 focus-within:[&>input]:z-10">
                                                         <input
                                                             id="exp-revenue-input"
+                                                            maxLength={3}
                                                             class="absolute inset-0 w-full h-full text-center bg-secondary rounded-[10px] z-0 focus:outline-none focus:ring-2 focus:ring-accent duration-250"
                                                             value={model.inputs.expansion_revenue ?? 0}
                                                             onInput={(e) => inputExpRevenue(e)}
@@ -1194,7 +1326,8 @@ export default function Create() {
                     </form>
 
                     <button
-                        class="mt-6 self-center bg-secondary py-5 px-14 rounded-[10px] text-center text-h3 duration-250 hover:bg-tertiary w-127.5"
+                        class="disabled:bg-primary disabled:border disabled:border-secondary mt-6 self-center bg-secondary py-5 px-14 rounded-[10px] text-center text-h3 duration-250 hover:bg-tertiary w-127.5"
+                        disabled={!isValid()}
                         onClick={() => createNewModel()}>Создать модель
                     </button>
                 </main>

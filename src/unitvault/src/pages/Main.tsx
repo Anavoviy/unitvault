@@ -977,6 +977,7 @@ export default function Main() {
                                                 class="w-1/3 h-7 text-center relative focus-within:[&>label]:z-0 focus-within:[&>input]:z-10">
                                                 <input
                                                     id="margin-input"
+                                                    maxLength="3"
                                                     class="absolute inset-0 w-full h-full text-center bg-primary rounded-[10px] z-0 focus:outline-none focus:ring-2 focus:ring-accent duration-250"
                                                     value={model.inputs.margin}
                                                     onInput={(e) => inputMargin(e)}
@@ -1024,6 +1025,7 @@ export default function Main() {
                                                         class="w-1/3 h-7 bg-primary rounded-[10px] text-center relative focus-within:[&>label]:z-0 focus-within:[&>input]:z-10">
                                                         <input
                                                             id="arpu-input"
+                                                            maxLength="7"
                                                             class="absolute inset-0 w-full h-full text-center bg-primary rounded-[10px] z-0 focus:outline-none focus:ring-2 focus:ring-accent duration-250"
                                                             value={model.inputs.arpu ?? 0}
                                                             onInput={(e) => inputArpu(e)}
@@ -1070,6 +1072,7 @@ export default function Main() {
                                                         class="w-1/3 h-7 bg-primary rounded-[10px] text-center relative focus-within:[&>label]:z-0 focus-within:[&>input]:z-10">
                                                         <input
                                                             id="churnrate-input"
+                                                            maxLength="3"
                                                             class="absolute inset-0 w-full h-full text-center bg-primary rounded-[10px] z-0 focus:outline-none focus:ring-2 focus:ring-accent duration-250"
                                                             value={model.inputs.churn_rate ?? 0}
                                                             onInput={(e) => inputChurnrate(e)}
@@ -1116,6 +1119,7 @@ export default function Main() {
                                                         class="w-1/2 h-7 my-auto bg-primary rounded-[10px] text-center relative focus-within:[&>label]:z-0 focus-within:[&>input]:z-10">
                                                         <input
                                                             id="aov-input"
+                                                            maxLength="7"
                                                             class="absolute inset-0 w-full h-full text-center bg-primary rounded-[10px] z-0 focus:outline-none focus:ring-2 focus:ring-accent duration-250"
                                                             value={model.inputs.aov ?? 0}
                                                             onInput={(e) => inputAov(e)}
@@ -1163,6 +1167,7 @@ export default function Main() {
                                                         class="w-1/3 h-7 my-auto bg-primary rounded-[10px] text-center relative focus-within:[&>label]:z-0 focus-within:[&>input]:z-10">
                                                         <input
                                                             id="takerate-input"
+                                                            maxLength="3"
                                                             class="absolute inset-0 w-full h-full text-center bg-primary rounded-[10px] z-0 focus:outline-none focus:ring-2 focus:ring-accent duration-250"
                                                             value={model.inputs.take_rate ?? 0}
                                                             onInput={(e) => inputTakerate(e)}
@@ -1208,6 +1213,7 @@ export default function Main() {
                                                         class="w-1/3 h-9 bg-secondary rounded-[10px] text-center relative focus-within:[&>label]:z-0 focus-within:[&>input]:z-10">
                                                         <input
                                                             id="purchase-frequency-input"
+                                                            maxLength="3"
                                                             class="absolute inset-0 w-full h-full text-center bg-secondary rounded-[10px] z-0 focus:outline-none focus:ring-2 focus:ring-accent duration-250"
                                                             value={model.inputs.purchase_frequency ?? 0}
                                                             onInput={(e) => inputPurchaseFrequency(e)}
@@ -1255,6 +1261,7 @@ export default function Main() {
                                                 class="w-1/3 my-auto h-7 text-center relative focus-within:[&>label]:z-0 focus-within:[&>input]:z-10">
                                                 <input
                                                     id="time-horizons-input"
+                                                    maxLength="2"
                                                     class="absolute inset-0 w-full h-full text-center bg-primary rounded-[10px] z-0 focus:outline-none focus:ring-2 focus:ring-accent duration-250"
                                                     value={model.inputs.time_horizon}
                                                     onInput={(e) => inputTimeHorizons(e)}
@@ -1301,6 +1308,7 @@ export default function Main() {
                                                 class="w-1/2 h-7 my-auto bg-secondary rounded-[10px] text-center relative focus-within:[&>label]:z-0 focus-within:[&>input]:z-10">
                                                 <input
                                                     id="fixed-costs-input"
+                                                    maxLength="7"
                                                     class="absolute inset-0 w-full h-full text-center bg-primary rounded-[10px] z-0 focus:outline-none focus:ring-2 focus:ring-accent duration-250"
                                                     value={model.inputs.fixed_cost ?? 0}
                                                     onInput={(e) => inputFixedCost(e)}
@@ -1349,6 +1357,7 @@ export default function Main() {
                                                         class="w-1/3 h-7 my-auto bg-primary rounded-[10px] text-center relative focus-within:[&>label]:z-0 focus-within:[&>input]:z-10">
                                                         <input
                                                             id="exp-revenue-input"
+                                                            maxLength="3"
                                                             class="absolute inset-0 w-full h-full text-center bg-primary rounded-[10px] z-0 focus:outline-none focus:ring-2 focus:ring-accent duration-250"
                                                             value={model.inputs.expansion_revenue ?? 0}
                                                             onInput={(e) => inputExpRevenue(e)}
@@ -1394,6 +1403,7 @@ export default function Main() {
                                                         class="w-1/3 my-auto h-7 bg-primary rounded-[10px] text-center relative focus-within:[&>label]:z-0 focus-within:[&>input]:z-10">
                                                         <input
                                                             id="discount-rate-input"
+                                                            maxLength="3"
                                                             class="absolute inset-0 w-full h-full text-center bg-primary rounded-[10px] z-0 focus:outline-none focus:ring-2 focus:ring-accent duration-250"
                                                             value={model.inputs.discount_rate ?? 0}
                                                             onInput={(e) => inputDiscountRate(e)}
@@ -1439,6 +1449,7 @@ export default function Main() {
                                                         class="w-1/2 my-auto h-7 bg-primary rounded-[10px] text-center relative focus-within:[&>label]:z-0 focus-within:[&>input]:z-10">
                                                         <input
                                                             id="aov-input"
+                                                            maxLength="7"
                                                             class="absolute inset-0 w-full h-full text-center bg-primary rounded-[10px] z-0 focus:outline-none focus:ring-2 focus:ring-accent duration-250"
                                                             value={model.inputs.aov ?? 0}
                                                             onInput={(e) => inputAov(e)}
@@ -1485,6 +1496,7 @@ export default function Main() {
                                                         class="w-3/8 my-auto h-7 bg-primary rounded-[10px] text-center relative focus-within:[&>label]:z-0 focus-within:[&>input]:z-10">
                                                         <input
                                                             id="purchase-frequency-input"
+                                                            maxLength="3"
                                                             class="absolute inset-0 w-full h-full text-center bg-primary rounded-[10px] z-0 focus:outline-none focus:ring-2 focus:ring-accent duration-250"
                                                             value={model.inputs.purchase_frequency ?? 0}
                                                             onInput={(e) => inputPurchaseFrequency(e)}
@@ -1533,6 +1545,7 @@ export default function Main() {
                                                         class="w-1/3 h-7 my-auto bg-primary rounded-[10px] text-center relative focus-within:[&>label]:z-0 focus-within:[&>input]:z-10">
                                                         <input
                                                             id="exp-revenue-input"
+                                                            maxLength="3"
                                                             class="absolute inset-0 w-full h-full text-center bg-primary rounded-[10px] z-0 focus:outline-none focus:ring-2 focus:ring-accent duration-250"
                                                             value={model.inputs.expansion_revenue ?? 0}
                                                             onInput={(e) => inputExpRevenue(e)}
