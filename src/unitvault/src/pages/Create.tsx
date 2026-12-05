@@ -1,6 +1,6 @@
 import {A, useNavigate} from "@solidjs/router";
 import {openUrl} from "@tauri-apps/plugin-opener";
-import {createEffect, createSignal, Match, Switch} from "solid-js";
+import {createEffect, createSignal, Match, Show, Switch} from "solid-js";
 import {createStore} from "solid-js/store";
 import {BusinessType, dflt, UnitModel} from "../lib/models/unitmodel.ts";
 import {RequestCreateModel} from "../lib/models/create_model_data.ts";
@@ -26,6 +26,8 @@ export default function Create() {
     const [type, setType] = createSignal(0);
 
     const [isOptional, setIsOptional] = createSignal(false);
+
+    const [filePassword, setFilePassword] = createSignal("");
 
     const [inputErrors, setInputErrors] = createStore<InputErrors>({
         cac: false,
@@ -679,7 +681,7 @@ export default function Create() {
 
     return (
         <div class="min-w-screen min-h-screen h-screen w-screen bg-primary text-txtprimary">
-            <Container class="flex flex-col">
+            <Container class="flex flex-col relative">
                 <A href="/" class="group self-start flex items-center gap-1.5">
                     <div class="w-6 h-6 relative">
                         <img src="./src/assets/left_arrow.png"

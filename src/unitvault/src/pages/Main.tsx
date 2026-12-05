@@ -12,12 +12,14 @@ import Container from "../ui/container.tsx";
 import {MetricStatus, ResponseCalculatedMetrics, statusToString} from "../lib/models/calculate_metrics.ts";
 import {MetricKey} from "../lib/ui/types.ts";
 import NumberSlider, {NumberSliderProps} from "../lib/ui/NumberSlider.tsx";
+import SavePopup from "../lib/ui/SavePopup.tsx";
 
 
 export default function Main() {
     const [model, setModel] = createStore<UnitModel>(dflt())
 
     const [isOptional, setIsOptional] = createSignal(false);
+    const [showSavePopup, setShowSavePopup] = createSignal(false);
 
     let updateCalculate = (r: ResponseCalculatedMetrics) => {
         setModel("calculated", "ltv", Number(r.calculated.ltv));
@@ -902,7 +904,7 @@ export default function Main() {
     return (
         <div class="min-w-screen min-h-screen w-screen h-screen bg-primary text-txtprimary">
             <Container class="flex flex-1 flex-col gap-10 h-full">
-                <header class="h-auto">
+                <header class="h-auto flex justify-between">
                     <A href="/" class="group flex items-center gap-1.5">
                         <div class="w-6 h-6 relative">
                             <img src="./src/assets/left_arrow.png"
@@ -912,7 +914,17 @@ export default function Main() {
                         </div>
                         <p class="duration-250 group-hover:text-accent">Выйти</p>
                     </A>
-                    <h1 class="text-h1 font-semibold -mt-6 text-center">{model.name}</h1>
+                    <h1 class="text-h1 font-semibold text-center">{model.name}</h1>
+                    <button
+                        class="group flex items-center gap-1.5 hover:text-accent-hover duration-250"
+                        onClick={() => {setShowSavePopup(e => !e)}}>
+                        <div class="w-6 h-6 relative">
+                            <img src="./src/assets/floppy_disk.png"
+                                 class="absolute w-6 h-6 duration-250 opacity-100 group-hover:opacity-0"/>
+                            <img src="./src/assets/accent_floppy_disk.png"
+                                 class="absolute w-6 h-6 duration-250 opacity-0 group-hover:opacity-100"/>
+                        </div>
+                    </button>
                 </header>
                 <main class="min-h-0 flex-1">
                     <div class="h-full grid grid-cols-4 grid-rows-[auto_1fr] gap-4">
@@ -1836,6 +1848,10 @@ export default function Main() {
                     </button>
                 </footer>
             </Container>
+            <Show when={showSavePopup()}>
+                <SavePopup
+                    setVisiblePopup={setShowSavePopup}/>
+            </Show>
         </div>
     );
 }

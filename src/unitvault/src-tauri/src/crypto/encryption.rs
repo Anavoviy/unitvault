@@ -6,7 +6,7 @@ use argon2::{Argon2, Params, Version};
 use rand::Rng;
 use rmp_serde::{Deserializer, Serializer};
 use serde::{Deserialize, Serialize};
-use crate::crypto::obfuscation::obfuscate;
+use crate::crypto::obfuscation::{deobfuscate, obfuscate};
 use crate::error_handler::store_errors::StoreError;
 
 #[derive(Debug, Serialize, Deserialize)]
@@ -65,8 +65,9 @@ impl EncryptedData {
         let nonce = Nonce::from_slice(&self.iv);
 
         //TODO: Добавить обфускацию
+
         let mut ciphertext = cipher
-            .encrypt(nonce, self.encrypted_data.as_slice())
+            .encrypt(nonce, obfuscate(self.encrypted_data.as_slice(), &key).as_slice())
             .unwrap();
 
         let mut file = Vec::new();
@@ -113,9 +114,9 @@ impl EncryptedData {
             return Err(Error::from(StoreError::FileCrashed));
         }
 
-        self.encrypted_data = cipher
+        self.encrypted_data = deobfuscate(cipher
             .decrypt(nonce, &data[33..(len - 32)])
-            .expect("Хуй знает, как так получилось");
+            .expect("Хуй знает, как так получилось").as_slice(), &key);
 
         Ok(0)
     }

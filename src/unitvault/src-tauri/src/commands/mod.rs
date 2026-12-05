@@ -1,22 +1,21 @@
 mod models;
 
+use std::fs::File;
 use crate::error_handler::Error;
-use tauri::{App, AppHandle, Runtime, State};
+use tauri::{AppHandle, Runtime, State};
 use std::sync::Mutex;
 use rust_decimal::Decimal;
 use rust_decimal::prelude::ToPrimitive;
-use rust_decimal_macros::dec;
 use tauri_plugin_dialog::DialogExt;
-use crate::AppState;
+use crate::{crypto, AppState};
 use crate::commands::models::{RequestCreateModel, ResponseCalculatedMetrics, ResponseUnitModel};
 use crate::error_handler::model_errors::ModelError;
-use crate::local_store::read_from_file;
+use crate::local_store::{read_from_file, save_to_file};
 use crate::models::{BusinessType, EcomInputs, MarketplaceInputs, SaaSInputs, UnitModel};
 
 #[tauri::command]
 pub async fn get_open_filepath(app: AppHandle) -> Result<String, String> {
     // Выбор файла в диалоговом окне
-    //
     //TODO: Нужно проверить
     let filepath = match app.dialog()
         .file()
@@ -28,12 +27,42 @@ pub async fn get_open_filepath(app: AppHandle) -> Result<String, String> {
 
     Ok(filepath)
 }
+#[tauri::command]
+pub async fn get_save_filepath(app: AppHandle) -> Result<String, String> {
+    // Выбор файла в диалоговом окне
+    //TODO: Нужно проверить
+    let filepath = match app.dialog()
+        .file()
+        .add_filter("Файл unitvault (*.uvault)", &["uvault"])
+        .blocking_save_file(){
+        Some(f) => f.to_string(),
+        None => return Err("Файл не выбран".to_string())
+    };
+
+    Ok(filepath)
+}
 
 #[tauri::command]
-pub fn load_file(file_path: String, password: String, app_state: State<Mutex<AppState>>) -> Result<String, String> {
+pub fn save_file(filepath: String, password: String, app_state: State<Mutex<AppState>>) -> Result<String, String> {
+    let mut state = app_state.lock().unwrap();
+    let model = state.current_model.clone();
+
+    let filedata = match crypto::save(&model, password) {
+        Ok(f) => f,
+        Err(e) => return Err(e.message)
+    };
+
+    match save_to_file(filedata, filepath) {
+        Ok(_) => Ok("success".to_string()),
+        Err(e) => Err(e.message)
+    }
+}
+
+#[tauri::command]
+pub fn load_file(filepath: String, password: String, app_state: State<Mutex<AppState>>) -> Result<String, String> {
     // Загрузка из файла с использованием пароля
     //TODO: Проверить
-    let model = match read_from_file(file_path, password) {
+    let model = match read_from_file(filepath, password) {
         Ok(m) => m,
         Err(e) => return Err(e.message)
     };

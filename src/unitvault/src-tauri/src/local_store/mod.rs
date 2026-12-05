@@ -34,35 +34,16 @@ pub fn read_from_file(path: String, password: String) -> Result<UnitModel, Error
     Ok(model)
 }
 
-pub fn save_to_file(model: &UnitModel, path: String, password: String) -> Result<(), Error> {
+pub fn save_to_file(filedata: Vec<u8>, path: String) -> Result<u8, Error> {
     let mut file = match File::create(path) {
         Ok(f) => f,
         Err(e) => return Err(Error::from(StoreError::FileUnExist))
-    };
-
-    let data = match serde_json::to_vec(model){
-        Ok(d) => match serde_json::to_vec(&d) {
-            Ok(b) => b,
-            Err(e) => return Err(Error::from(StoreError::ModelCrashed))
-        },
-        Err(e) => return Err(Error::from(StoreError::ModelCrashed))
-    };
-
-    let mut encypted: EncryptedData = match EncryptedData::new(1){
-        Ok(en) => en,
-        Err(e) => return Err(Error::from(StoreError::ModelCrashed))
-    };
-
-    encypted.encrypted_data = data;
-    let filedata = match encypted.encrypt(password.as_bytes()) {
-        Err(e) => return Err(Error::from(StoreError::EncyptCrashed)),
-        Ok(f) => f
     };
 
     match file.write_all(filedata.as_slice()) {
         Err(e) => return Err(Error::from(StoreError::EncyptCrashed)),
         _ => {}
     };
-    
-    Ok(())
+
+    Ok(0)
 }

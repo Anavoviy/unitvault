@@ -16,7 +16,7 @@ export default function Open() {
 
     const openModel = async () => {
         await invoke("load_file", {
-            "file_path": filePath(),
+            "filepath": filePath(),
             "password": pass()
         }).catch((e) => {
             if(e.toString() === "success"){
@@ -24,12 +24,12 @@ export default function Open() {
                 navigate("/main");
             } else {
                 //TODO: Сделать Pop-up ошибок
-                console.log("Пароль не подошел");
+                console.log(e);
             }
 
         }).then((res) => {
             //TODO: Сделать Pop-up ошибок
-            console.log(res);
+            navigate("/main")
         });
     }
     

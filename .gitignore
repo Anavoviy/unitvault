@@ -2,3 +2,4 @@ src/.vscode
 src/.idea
 src/node_modules
 src/dist
+src/unitvault/src-tauri/target/release
