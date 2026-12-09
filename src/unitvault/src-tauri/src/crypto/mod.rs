@@ -6,7 +6,7 @@ use crate::models::UnitModel;
 pub mod encryption;
 pub mod obfuscation;
 
-pub fn save(model: &UnitModel, password: String) -> Result<Vec<u8>, Error> {
+pub fn save(model: &UnitModel, password: &String) -> Result<Vec<u8>, Error> {
     let mut encrypted = match EncryptedData::new(1){
         Ok(encrypted) => encrypted,
         Err(e) => return Err(e)

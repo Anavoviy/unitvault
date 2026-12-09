@@ -14,9 +14,9 @@
       {
         "title": "UnitVault",
         "width": 1280,
-        "height": 720,
-        "minHeight": 720,
-        "minWidth": 960
+        "height": 900,
+        "minHeight": 900,
+        "minWidth": 1280
       }
     ],
     "security": {

@@ -6,7 +6,7 @@ use crate::models::UnitModel;
 use crate::error_handler::{Error, store_errors::StoreError};
 
 
-pub fn read_from_file(path: String, password: String) -> Result<UnitModel, Error> {
+pub fn read_from_file(path: &String, password: &String) -> Result<UnitModel, Error> {
     let mut file = match File::open(path) {
         Ok(f) => f,
         Err(e) => return Err(Error::from(StoreError::FileUnExist))
@@ -22,7 +22,7 @@ pub fn read_from_file(path: String, password: String) -> Result<UnitModel, Error
     let mut encypted: EncryptedData = EncryptedData::new(1).unwrap();
 
     match &encypted.decrypt(data, password.as_bytes()) {
-        Err(err) => return Err(Error::from(StoreError::FileCrashed)),
+        Err(err) => return Err(Error::from(StoreError::PassNotVerify)),
         _ => {}
     };
 
@@ -34,7 +34,7 @@ pub fn read_from_file(path: String, password: String) -> Result<UnitModel, Error
     Ok(model)
 }
 
-pub fn save_to_file(filedata: Vec<u8>, path: String) -> Result<u8, Error> {
+pub fn save_to_file(filedata: Vec<u8>, path: &String) -> Result<u8, Error> {
     let mut file = match File::create(path) {
         Ok(f) => f,
         Err(e) => return Err(Error::from(StoreError::FileUnExist))

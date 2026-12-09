@@ -160,6 +160,16 @@ impl From<StoreError> for Error {
                 code: 105,
                 message: "Данная версия не поддерживается".to_string(),
             },
+            StoreError::FileMetaUninitialize => Error {
+                name: "FileMetaUninitialize".to_string(),
+                code: 106,
+                message: "Данные о файле отсутствуют".to_string(),
+            },
+            StoreError::PassNotVerify => Error {
+                name: "PassNotVerify".to_string(),
+                code: 107,
+                message: "Неверный пароль".to_string(),
+            },
             _ => Error {
                 name: "LocalStoreCrashed".to_string(),
                 code: 100,

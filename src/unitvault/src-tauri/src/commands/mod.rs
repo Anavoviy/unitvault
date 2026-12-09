@@ -8,10 +8,33 @@ use rust_decimal::Decimal;
 use rust_decimal::prelude::ToPrimitive;
 use tauri_plugin_dialog::DialogExt;
 use crate::{crypto, AppState};
-use crate::commands::models::{RequestCreateModel, ResponseCalculatedMetrics, ResponseUnitModel};
+use crate::commands::models::{FileMeta, RequestCreateModel, ResponseCalculatedMetrics, ResponseUnitModel};
 use crate::error_handler::model_errors::ModelError;
+use crate::error_handler::store_errors::StoreError;
 use crate::local_store::{read_from_file, save_to_file};
 use crate::models::{BusinessType, EcomInputs, MarketplaceInputs, SaaSInputs, UnitModel};
+
+#[tauri::command]
+pub fn clear(app_state: State<Mutex<AppState>>) {
+    let mut state = app_state.lock().unwrap();
+    state.current_model = UnitModel::default();
+    state.filepath = "".to_string();
+    state.password = "".to_string();
+}
+
+#[tauri::command]
+pub fn get_file_metadata(app_state: State<Mutex<AppState>>) -> Result<FileMeta, String> {
+    let mut state = app_state.lock().unwrap();
+
+    if state.filepath == "".to_string() || state.password == "".to_string() {
+        return Err(Error::from(StoreError::FileMetaUninitialize).message)
+    }
+
+    Ok(FileMeta {
+        path: state.filepath.clone(),
+        pass: state.password.clone()
+    })
+}
 
 #[tauri::command]
 pub async fn get_open_filepath(app: AppHandle) -> Result<String, String> {
@@ -47,28 +70,39 @@ pub fn save_file(filepath: String, password: String, app_state: State<Mutex<AppS
     let mut state = app_state.lock().unwrap();
     let model = state.current_model.clone();
 
-    let filedata = match crypto::save(&model, password) {
+    let filedata = match crypto::save(&model, &password) {
         Ok(f) => f,
         Err(e) => return Err(e.message)
     };
 
-    match save_to_file(filedata, filepath) {
+    let res = match save_to_file(filedata, &filepath) {
         Ok(_) => Ok("success".to_string()),
         Err(e) => Err(e.message)
-    }
+    };
+
+    state.filepath = filepath;
+    state.password = password;
+
+    res
 }
 
 #[tauri::command]
 pub fn load_file(filepath: String, password: String, app_state: State<Mutex<AppState>>) -> Result<String, String> {
     // Загрузка из файла с использованием пароля
     //TODO: Проверить
-    let model = match read_from_file(filepath, password) {
+    if password == "".to_string() {
+        return Err("Пароль не должен быть пустым".to_string());
+    }
+
+    let model = match read_from_file(&filepath, &password) {
         Ok(m) => m,
         Err(e) => return Err(e.message)
     };
 
     let mut state = app_state.lock().unwrap();
     state.current_model = model;
+    state.filepath = filepath;
+    state.password = password;
 
     Ok("success".to_string())
 }
@@ -122,6 +156,7 @@ pub fn create_new_model(dto: RequestCreateModel, app_state: State<Mutex<AppState
                 MarketplaceInputs {
                     cac: dto.inputs.cac,
                     margin: dto.inputs.margin,
+                    churn_rate: dto.inputs.churn_rate,
                     time_horizon: 0,
                     aov: dto.inputs.aov,
                     purchase_frequency: dto.inputs.purchase_frequency,
@@ -225,7 +260,7 @@ pub fn update_model(property: String, value: String, app_state: State<Mutex<AppS
             Err(e) => return Err(Error::from(ModelError::ArpuParseInvalid).message)
         },
         "churn_rate" => state.current_model.inputs.churn_rate = match Decimal::from_str_exact(value.as_str()) {
-            Ok(d) => Some(d),
+            Ok(d) => d,
             Err(e) => return Err(Error::from(ModelError::ChurnRateParseInvalid).message)
         },
         "aov" => state.current_model.inputs.aov = match Decimal::from_str_exact(value.as_str()) {

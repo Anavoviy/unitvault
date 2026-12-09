@@ -65,7 +65,6 @@ export default function Main() {
     let inputRangeCac: HTMLInputElement | undefined;
     const [cacValid, setCacValid] = createSignal(true);
     let changeCac = (event: InputEvent) => {
-        let old_value = model.inputs.cac;
         let value = event.currentTarget.value;
         if (progressCac) {
             progressCac.style.width = `${value}%`;
@@ -410,7 +409,7 @@ export default function Main() {
         if(input == "range")
             fixedCost = Math.trunc(fixedCost * 100 * fixedCost);
 
-        if(fixedCost < 1 || fixedCost > 1000000){
+        if(fixedCost < 0 || fixedCost > 1000000){
 
         }
         else {
@@ -904,27 +903,32 @@ export default function Main() {
     return (
         <div class="min-w-screen min-h-screen w-screen h-screen bg-primary text-txtprimary">
             <Container class="flex flex-1 flex-col gap-10 h-full">
-                <header class="h-auto flex justify-between">
-                    <A href="/" class="group flex items-center gap-1.5">
-                        <div class="w-6 h-6 relative">
-                            <img src="./src/assets/left_arrow.png"
-                                 class="absolute w-6 h-6 duration-250 opacity-100 group-hover:opacity-0"/>
-                            <img src="./src/assets/accent_left_arrow.png"
-                                 class="absolute w-6 h-6 duration-250 opacity-0 group-hover:opacity-100"/>
-                        </div>
-                        <p class="duration-250 group-hover:text-accent">Выйти</p>
-                    </A>
-                    <h1 class="text-h1 font-semibold text-center">{model.name}</h1>
-                    <button
-                        class="group flex items-center gap-1.5 hover:text-accent-hover duration-250"
-                        onClick={() => {setShowSavePopup(e => !e)}}>
-                        <div class="w-6 h-6 relative">
-                            <img src="./src/assets/floppy_disk.png"
-                                 class="absolute w-6 h-6 duration-250 opacity-100 group-hover:opacity-0"/>
-                            <img src="./src/assets/accent_floppy_disk.png"
-                                 class="absolute w-6 h-6 duration-250 opacity-0 group-hover:opacity-100"/>
-                        </div>
-                    </button>
+                <header class="h-max relative">
+                    <div class=" flex justify-between">
+                        <A href="/" class="group flex items-center gap-1.5">
+                            <div class="w-6 h-6 relative">
+                                <img src="/left_arrow.png"
+                                     class="absolute w-6 h-6 duration-250 opacity-100 group-hover:opacity-0"/>
+                                <img src="/accent_left_arrow.png"
+                                     class="absolute w-6 h-6 duration-250 opacity-0 group-hover:opacity-100"/>
+                            </div>
+                            <p class="duration-250 group-hover:text-accent">Выйти</p>
+                        </A>
+
+                        <button
+                            class="group flex items-center gap-1.5 hover:text-accent-hover duration-250"
+                            onClick={() => {setShowSavePopup(e => !e)}}>
+                            <div class="w-6 h-6 relative">
+                                <img src="/floppy_disk.png"
+                                     class="absolute w-6 h-6 duration-250 opacity-100 group-hover:opacity-0"/>
+                                <img src="/accent_floppy_disk.png"
+                                     class="absolute w-6 h-6 duration-250 opacity-0 group-hover:opacity-100"/>
+                            </div>
+                        </button>
+                    </div>
+                    <div class="-mt-10">
+                        <h1 class="text-h1 font-semibold text-center">{model.name}</h1>
+                    </div>
                 </header>
                 <main class="min-h-0 flex-1">
                     <div class="h-full grid grid-cols-4 grid-rows-[auto_1fr] gap-4">
@@ -1026,9 +1030,55 @@ export default function Main() {
                                         <p class="w-full text-end text-txttertiary">100%</p>
                                         </span>
                                     </div>
+                                    {/*Churn Rate */}
+                                    <div class="relative mt-5">
+                                        <div class="flex justify-between">
+                                            <label class="my-auto text-[16px] font-semibold">Отток
+                                                клиентов</label>
+                                            <div
+                                                class="w-1/3 h-7 bg-primary rounded-[10px] text-center relative focus-within:[&>label]:z-0 focus-within:[&>input]:z-10">
+                                                <input
+                                                    id="churnrate-input"
+                                                    maxLength="3"
+                                                    class="absolute inset-0 w-full h-full text-center bg-primary rounded-[10px] z-0 focus:outline-none focus:ring-2 focus:ring-accent duration-250"
+                                                    value={model.inputs.churn_rate ?? 0}
+                                                    onInput={(e) => inputChurnrate(e)}
+                                                    onChange={updateChurnRate}
+                                                />
+                                                <label
+                                                    for="churnrate-input"
+                                                    class="absolute inset-0 flex items-center justify-center z-10 bg-primary rounded-[10px] pointer-events-none cursor-text duration-250"
+                                                >
+                                                    {(model.inputs.churn_rate ?? "0") + " %"}
+                                                </label>
+                                            </div>
+                                        </div>
+                                        <div class="relative w-full h-2 mt-2 mb-1">
+                                            <div
+                                                class="absolute top-0 left-0 h-2 bg-accent rounded-l-lg z-10 "
+                                                ref={progressChurnrate}
+                                                style={`width: ${model.inputs.churn_rate ?? 0}%`}
+                                            />
+                                            <div
+                                                class="absolute inset-0 w-full h-2 rounded-lg appearance-none cursor-pointer bg-tertiary z-0"/>
+                                            <input
+                                                type="range"
+                                                ref={inputRangeChurnrate}
+                                                min="0"
+                                                max="100"
+                                                class="absolute inset-0 w-full h-2 rounded-lg appearance-none cursor-pointer bg-transparent z-20"
+                                                onInput={changeChurnrate}
+                                                onChange={updateChurnRate}
+                                            />
+                                        </div>
+                                        <span class="flex justify-between">
+                                                <p class="w-full text-start text-txttertiary">0</p>
+                                                <p class="w-full text-end text-txttertiary">100%</p>
+                                            </span>
+                                    </div>
                                     <Switch>
                                         <Match
-                                            when={() => model.business_type.toString() == "SaaS" || model.business_type.toString() == "Ecommerce"}>
+                                            when={model.business_type == 0 || model.business_type == 1}>
                                             {/*ARPU */}
                                             <div class="relative mt-5">
                                                 <div class="flex justify-between">
@@ -1071,58 +1121,12 @@ export default function Main() {
                                                     />
                                                 </div>
                                                 <span class="flex justify-between">
-                                            <p class="w-full text-start text-txttertiary">0</p>
-                                            <p class="w-full text-end text-txttertiary">1 000 000</p>
-                                        </span>
-                                            </div>
-                                            {/*Churn Rate */}
-                                            <div class="relative mt-5">
-                                                <div class="flex justify-between">
-                                                    <label class="my-auto text-[16px] font-semibold">Отток
-                                                        клиентов</label>
-                                                    <div
-                                                        class="w-1/3 h-7 bg-primary rounded-[10px] text-center relative focus-within:[&>label]:z-0 focus-within:[&>input]:z-10">
-                                                        <input
-                                                            id="churnrate-input"
-                                                            maxLength="3"
-                                                            class="absolute inset-0 w-full h-full text-center bg-primary rounded-[10px] z-0 focus:outline-none focus:ring-2 focus:ring-accent duration-250"
-                                                            value={model.inputs.churn_rate ?? 0}
-                                                            onInput={(e) => inputChurnrate(e)}
-                                                            onChange={updateChurnRate}
-                                                        />
-                                                        <label
-                                                            for="churnrate-input"
-                                                            class="absolute inset-0 flex items-center justify-center z-10 bg-primary rounded-[10px] pointer-events-none cursor-text duration-250"
-                                                        >
-                                                            {(model.inputs.churn_rate ?? "0") + " %"}
-                                                        </label>
-                                                    </div>
-                                                </div>
-                                                <div class="relative w-full h-2 mt-2 mb-1">
-                                                    <div
-                                                        class="absolute top-0 left-0 h-2 bg-accent rounded-l-lg z-10 "
-                                                        ref={progressChurnrate}
-                                                        style={`width: ${model.inputs.churn_rate ?? 0}%`}
-                                                    />
-                                                    <div
-                                                        class="absolute inset-0 w-full h-2 rounded-lg appearance-none cursor-pointer bg-tertiary z-0"/>
-                                                    <input
-                                                        type="range"
-                                                        ref={inputRangeChurnrate}
-                                                        min="0"
-                                                        max="100"
-                                                        class="absolute inset-0 w-full h-2 rounded-lg appearance-none cursor-pointer bg-transparent z-20"
-                                                        onInput={changeChurnrate}
-                                                        onChange={updateChurnRate}
-                                                    />
-                                                </div>
-                                                <span class="flex justify-between">
-                                                <p class="w-full text-start text-txttertiary">0</p>
-                                                <p class="w-full text-end text-txttertiary">100%</p>
-                                            </span>
+                                                    <p class="w-full text-start text-txttertiary">0</p>
+                                                    <p class="w-full text-end text-txttertiary">1 000 000</p>
+                                                </span>
                                             </div>
                                         </Match>
-                                        <Match when={model.business_type.toString() == "Marketplace"}>
+                                        <Match when={model.business_type == 2}>
                                             {/*AOV */}
                                             <div class="relative mt-5">
                                                 <div class="flex justify-between">
@@ -1173,8 +1177,7 @@ export default function Main() {
                                             {/*Take Rate */}
                                             <div class="relative mt-5">
                                                 <div class="flex justify-between">
-                                                    <label class="my-auto font-semibold text-base">Комиссия
-                                                        платформы</label>
+                                                    <label class="my-auto font-semibold text-base">Комиссия</label>
                                                     <div
                                                         class="w-1/3 h-7 my-auto bg-primary rounded-[10px] text-center relative focus-within:[&>label]:z-0 focus-within:[&>input]:z-10">
                                                         <input
@@ -1220,20 +1223,20 @@ export default function Main() {
                                             {/*Purchase Frequency*/}
                                             <div class="relative mt-5">
                                                 <div class="flex justify-between">
-                                                    <label class="my-auto">Частота покупок в месяц</label>
+                                                    <label class="my-auto text-base font-semibold">Частота покупок</label>
                                                     <div
-                                                        class="w-1/3 h-9 bg-secondary rounded-[10px] text-center relative focus-within:[&>label]:z-0 focus-within:[&>input]:z-10">
+                                                        class="w-[45%] h-7 bg-primary rounded-[10px] text-center relative focus-within:[&>label]:z-0 focus-within:[&>input]:z-10">
                                                         <input
                                                             id="purchase-frequency-input"
                                                             maxLength="3"
-                                                            class="absolute inset-0 w-full h-full text-center bg-secondary rounded-[10px] z-0 focus:outline-none focus:ring-2 focus:ring-accent duration-250"
+                                                            class="absolute inset-0 w-full h-full text-center bg-primary rounded-[10px] z-0 focus:outline-none focus:ring-2 focus:ring-accent duration-250"
                                                             value={model.inputs.purchase_frequency ?? 0}
                                                             onInput={(e) => inputPurchaseFrequency(e)}
                                                             onChange={updatePurchaseFrequency}
                                                         />
                                                         <label
                                                             for="purchase-frequency-input"
-                                                            class="absolute inset-0 flex items-center justify-center z-10 bg-secondary rounded-[10px] pointer-events-none cursor-text duration-250"
+                                                            class="absolute inset-0 flex items-center justify-center z-10 bg-primary rounded-[10px] pointer-events-none cursor-text duration-250"
                                                         >
                                                             {(model.inputs.purchase_frequency ?? "0") + " раз/мес."}
                                                         </label>
@@ -1246,7 +1249,7 @@ export default function Main() {
                                                         style={`width: calc(${purchaseFrequencyProgress()}%)`}
                                                     />
                                                     <div
-                                                        class="absolute inset-0 w-full h-2 rounded-lg appearance-none cursor-pointer bg-secondary z-0"/>
+                                                        class="absolute inset-0 w-full h-2 rounded-lg appearance-none cursor-pointer bg-tertiary z-0"/>
                                                     <input
                                                         step={1}
                                                         type="range"
@@ -1259,7 +1262,10 @@ export default function Main() {
                                                         onChange={updatePurchaseFrequency}
                                                     />
                                                 </div>
-                                                <p class="w-full text-end">100</p>
+                                                <span class="flex justify-between">
+                                                    <p class="w-full text-start text-txttertiary">0</p>
+                                                    <p class="w-full text-end text-txttertiary">100</p>
+                                                </span>
                                             </div>
                                         </Match>
                                     </Switch>
@@ -1360,7 +1366,7 @@ export default function Main() {
                                         </span>
                                     </div>
                                     <Switch>
-                                        <Match when={model.business_type == BusinessType.SaaS}>
+                                        <Match when={model.business_type == 0}>
                                             {/*Expansion Revenue */}
                                             <div class="relative mt-5">
                                                 <div class="flex justify-between">
@@ -1452,7 +1458,7 @@ export default function Main() {
                                                 </span>
                                             </div>
                                         </Match>
-                                        <Match when={model.business_type == BusinessType.Ecommerce}>
+                                        <Match when={model.business_type == 1}>
                                             {/*AOV */}
                                             <div class="relative mt-5">
                                                 <div class="flex justify-between">
@@ -1503,7 +1509,7 @@ export default function Main() {
                                             {/*Purchase Frequency*/}
                                             <div class="relative mt-5">
                                                 <div class="flex justify-between">
-                                                    <label class="my-auto font-semibold text-base">Частота покупок в месяц</label>
+                                                    <label class="my-auto font-semibold text-base">Частота покупок в месяц от одного клиента</label>
                                                     <div
                                                         class="w-3/8 my-auto h-7 bg-primary rounded-[10px] text-center relative focus-within:[&>label]:z-0 focus-within:[&>input]:z-10">
                                                         <input
@@ -1548,7 +1554,7 @@ export default function Main() {
                                                 </span>
                                             </div>
                                         </Match>
-                                        <Match when={model.business_type == BusinessType.Marketplace}>
+                                        <Match when={model.business_type == 2}>
                                             {/*Expansion Revenue */}
                                             <div class="relative mt-5">
                                                 <div class="flex justify-between">
@@ -1607,7 +1613,7 @@ export default function Main() {
                                                     reloadUIMetrics();
                                                 }
                                             }>
-                                        <img src="./src/assets/dop_parameters.svg"/> {/*TODO: Найти такой же синий*/}
+                                        <img src="/dop_parameters.svg"/> {/*TODO: Найти такой же синий*/}
                                         Расширенные параметры
                                     </button>
                                 </Show>
@@ -1618,7 +1624,7 @@ export default function Main() {
                                                     reloadUIMetrics();
                                                 }
                                             }>
-                                        <img src="./src/assets/dop_parameters.svg"/> {/*TODO: Найти такой же синий*/}
+                                        <img src="/dop_parameters.svg"/> {/*TODO: Найти такой же синий*/}
                                         Основные параметры
                                     </button>
                                 </Show>
@@ -1805,10 +1811,11 @@ export default function Main() {
                                         <h2 class="text-xl">Возврат</h2>
                                         <span
                                             class="text-2xl">{() => {
+                                                if (model.calculated.payback_period.value == 0)
+                                                    return '∞';
                                                 if (model.calculated.payback_period.value < 100)
                                                     return model.calculated.payback_period.value.toFixed(1)
-                                                else
-                                                    return "99+"
+                                                return "99+"
                                             }
                                         } мес</span>
                                         <div class="flex gap-1 items-center">
@@ -1823,15 +1830,16 @@ export default function Main() {
                                     <h2 class="font-semibold text-xl">Точка безубыточности</h2>
                                     <span class="font-semibold text-3xl">
                                         {() => {
-                                            let payback = Number(Math.ceil(model.calculated.payback_period.value).toFixed(0));
+                                            let payback = Number(Math.ceil(model.calculated.break_even_point.value).toFixed(0));
+                                            if(payback == 0)
+                                                return '∞ клиентов';
                                             if (payback % 10 == 1)
                                                 return `${payback} клиент`;
                                             else if (payback % 10 > 1 && payback % 10 < 5)
                                                 return `${payback} клиента`
                                             else
                                                 return `${payback} клиентов`
-                                        }
-                                        }
+                                        }}
                                     </span>
                                 </section>
                             </div>

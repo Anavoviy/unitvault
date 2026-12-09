@@ -1,66 +1,59 @@
+use std::fmt::Debug;
 use rust_decimal::Decimal;
 use rust_decimal::prelude::*;
 use rust_decimal::MathematicalOps;
 use rust_decimal_macros::dec;
 use crate::error_handler::{Error, model_errors::ModelError};
 use crate::error_handler::algo_errors::AlgoError;
-use crate::models::{BusinessType, CalculateMetrics, MetricStatus, MetricWithMark, PointStatistic, UnitModel};
+use crate::models::{BusinessType, CalculateMetrics, InputMetrics, MetricStatus, MetricWithMark, PointStatistic, UnitModel};
+
+struct Normalized {
+    r: Decimal,
+    g: Decimal,
+    churn_rate: Decimal,
+}
 
 impl UnitModel {
+    fn normalize(&self) -> Result<Normalized, Error> {
+        let r = match self.business_type {
+            BusinessType::SaaS => {
+                match self.inputs.arpu {
+                    Some(arpu) => arpu,
+                    None => return Err(Error::from(ModelError::ArpuNotFound))
+                }
+            },
+            BusinessType::Ecommerce => {
+                match (self.inputs.arpu, self.inputs.aov, self.inputs.purchase_frequency) {
+                    (Some(arpu), None, None) => arpu,
+                    (None, Some(aov), Some(purchase_frequency)) => aov * purchase_frequency,
+                    _ => return Err(Error::from(AlgoError::UninitializationFieldUnitModel))
+                }
+            }
+            BusinessType::Marketplace => {
+                match (self.inputs.aov, self.inputs.purchase_frequency) {
+                    (Some(aov), Some(purchase_frequency)) => aov * purchase_frequency,
+                    _ => return Err(Error::from(AlgoError::UninitializationFieldUnitModel))
+                }
+            }
+        };
+
+        Ok(Normalized {
+            r,
+            g: r * (match self.business_type {
+                BusinessType::Marketplace => (self.inputs.margin - self.inputs.take_rate.unwrap()) / dec!(100),
+                _ => self.inputs.margin / dec!(100)
+            }),
+            churn_rate: self.inputs.churn_rate / dec!(100),
+        })
+    }
+
     pub fn ltv(&self) -> Result<Decimal, Error> {
-        let mut ltv: Decimal = dec!(0);
+        let norm = match self.normalize(){
+            Ok(norm) => norm,
+            Err(e) => return Err(e)
+        };
 
-        if self.business_type == BusinessType::SaaS {
-            let arpu = match self.inputs.arpu {
-                Some(arpu) => arpu,
-                None => return Err(Error::from(ModelError::ArpuNotFound))
-            };
-            let churn_rate = match self.inputs.churn_rate {
-                Some(churn_rate) => churn_rate / dec!(100),
-                None => return Err(Error::from(ModelError::ChurnRateNotFound))
-            };
-            ltv = (arpu * (self.inputs.margin / dec!(100)))
-                / churn_rate;
-        } else if self.business_type == BusinessType::Ecommerce {
-            let aov = match self.inputs.aov {
-                Some(aov) => aov,
-                None => return Err(Error::from(ModelError::AovNotFound))
-            };
-            let purchase_frequency = match self.inputs.purchase_frequency {
-                Some(purchase_frequency) => purchase_frequency,
-                None => return Err(Error::from(ModelError::PurchaseFrequencyNotFound))
-            };
-            let customer_lifespan = match self.inputs.churn_rate {
-                Some(churn_rate) => dec!(1) / churn_rate,
-                None => return Err(Error::from(ModelError::ChurnRateNotFound))
-            };
-
-            ltv = aov * purchase_frequency * (self.inputs.margin / dec!(100)) * customer_lifespan;
-        } else if self.business_type == BusinessType::Marketplace {
-            let aov = match self.inputs.aov {
-                Some(aov) => aov,
-                None => return Err(Error::from(ModelError::AovNotFound))
-            };
-            let purchase_frequency = match self.inputs.purchase_frequency {
-                Some(purchase_frequency) => purchase_frequency,
-                None => return Err(Error::from(ModelError::PurchaseFrequencyNotFound))
-            };
-            let take_rate = match self.inputs.take_rate {
-                Some(take_rate) => take_rate / dec!(100),
-                None => return Err(Error::from(ModelError::TakeRateNotFound))
-            };
-            /*let customer_lifespan = match self.inputs.churn_rate {
-                Some(churn_rate) => dec!(1) / churn_rate,
-                None => return Err(Error::from(ModelError::ChurnRateNotFound))
-            };*/
-            ltv = aov *
-                take_rate *
-                purchase_frequency *
-                self.inputs.margin;
-                //customer_lifespan
-        } else {
-            //TODO: Сделать отработку для варианта Custom
-        }
+        let ltv = norm.g / norm.churn_rate;
 
         Ok(ltv)
     }
@@ -76,98 +69,43 @@ impl UnitModel {
     }
 
     pub fn payback_period(&self) -> Result<Decimal, Error> {
-        let mut payback: Decimal = dec!(0);
+        let ltv_acc = match self.ltv_accumulation(){
+            Ok(ltv) => ltv,
+            Err(e) => return Err(e)
+        };
 
-        if self.business_type == BusinessType::SaaS{
-            let arpu = match self.inputs.arpu {
-                Some(arpu) => arpu,
-                None => return Err(Error::from(ModelError::ArpuNotFound))
-            };
-            payback = self.inputs.cac / (arpu * (self.inputs.margin / dec!(100)));
-        } else if self.business_type == BusinessType::Ecommerce || self.business_type == BusinessType::Marketplace {
-            let aov = match self.inputs.aov {
-                Some(aov) => aov,
-                None => return Err(Error::from(ModelError::AovNotFound))
-            };
-            let purchase_frequency = match self.inputs.purchase_frequency {
-                Some(purchase_frequency) => purchase_frequency,
-                None => return Err(Error::from(ModelError::PurchaseFrequencyNotFound))
-            };
-
-            // Здесь учитывается, будто purchase_frequency берется за год
-            //TODO: Проработать момент с purshace_frequency, чтобы он настраивался и выбирался период, за который он берется
-            if(aov == dec!(0) || purchase_frequency == dec!(0)) {
-                payback = dec!(100);
-            } else {
-                payback = self.inputs.cac / ((aov * purchase_frequency / dec!(12)) * self.inputs.margin);
-            }
-        } else {
-            //TODO: Сделать отработку для варианта Custom
-        }
+        let payback: Decimal = match ltv_acc.as_slice()
+            .iter()
+            .find(|p| p.value >= self.inputs.cac) {
+            Some(p) => p.shift,
+            None => dec!(0)
+        };
 
         Ok(payback)
     }
 
     pub fn break_even_p(&self) -> Result<Decimal, Error> {
-        let mut break_even: Decimal = dec!(0);
+        let fixed_cost = match self.inputs.fixed_cost {
+            Some(fixed_cost) => fixed_cost,
+            None => return Err(Error::from(ModelError::FixedCostNotFound))
+        };
+        let norm = match self.normalize() {
+            Ok(norm) => norm,
+            Err(e) => return Err(e)
+        };
 
-        if self.business_type == BusinessType::SaaS{
-            let arpu = match self.inputs.arpu {
-                Some(arpu) => arpu,
-                None => return Err(Error::from(ModelError::ArpuNotFound))
-            };
-            let fixed_cost = match self.inputs.fixed_cost{
-                Some(fixed_cost) => fixed_cost,
-                None => return Err(Error::from(ModelError::FixedCostNotFound))
-            };
-
-            break_even = fixed_cost / (arpu * self.inputs.margin);
-        } else if self.business_type == BusinessType::Ecommerce {
-            //TODO: Сделать расчет относительно AOV
-             let arpu = match self.inputs.arpu {
-                Some(arpu) => arpu,
-                None => return Err(Error::from(ModelError::ArpuNotFound))
-            };
-            let fixed_cost = match self.inputs.fixed_cost{
-                Some(fixed_cost) => fixed_cost,
-                None => return Err(Error::from(ModelError::FixedCostNotFound))
-            };
-
-            break_even = fixed_cost / (arpu * self.inputs.margin);
-        } else if self.business_type == BusinessType::Marketplace {
-            let aov = match self.inputs.aov {
-                Some(aov) => aov,
-                None => return Err(Error::from(ModelError::AovNotFound))
-            };
-            let fixed_cost = match self.inputs.fixed_cost{
-                Some(fixed_cost) => fixed_cost,
-                None => return Err(Error::from(ModelError::FixedCostNotFound))
-            };
-            let take_rate = match self.inputs.take_rate {
-                Some(take_rate) => take_rate,
-                None => return Err(Error::from(ModelError::TakeRateNotFound))
-            };
-
-            if(aov == dec!(0)) {
-                break_even = dec!(999);
-            } else {
-                break_even = fixed_cost / ((aov * self.inputs.margin) - (aov * take_rate));
-            }
+        if fixed_cost > dec!(0) {
+            Ok(fixed_cost / (norm.g - (norm.churn_rate * self.inputs.cac)))
+        } else {
+            Ok(dec!(0))
         }
-
-        Ok(break_even)
     }
 
     pub fn retention_curve(&self) -> Result<Vec<PointStatistic>, Error> {
         let capacity: usize = (self.inputs.time_horizon + 1) as usize;
         let mut retention_curve: Vec<PointStatistic> = Vec::with_capacity(capacity);
 
-        let churn_rt = match self.inputs.churn_rate {
-            Some(churn_rate) => churn_rate,
-            None => return Err(Error::from(ModelError::ChurnRateNotFound))
-        };
-
-        let retention: Decimal = dec!(1) - (churn_rt / dec!(100));
+        let retention: Decimal = dec!(1) - (self.inputs.churn_rate / dec!(100));
 
         for m in (0..=self.inputs.time_horizon) {
             retention_curve.push(PointStatistic {
@@ -179,21 +117,16 @@ impl UnitModel {
         Ok(retention_curve)
     }
     fn retention(&self, month: u8) -> Result<Decimal, Error> {
-        let churn_rt = match self.inputs.churn_rate {
-            Some(churn_rate) => churn_rate,
-            None => return Err(Error::from(ModelError::ChurnRateNotFound))
-        };
-
-        Ok((dec!(1) - (churn_rt / dec!(100))).powu((month as u64)))
+        Ok((dec!(1) - (self.inputs.churn_rate / dec!(100))).powu((month as u64)))
     }
     pub fn ltv_accumulation(&self) -> Result<Vec<PointStatistic>, Error> {
         let capacity: usize = (self.inputs.time_horizon + 1) as usize;
         let mut ltv_accumulation: Vec<PointStatistic> = Vec::with_capacity(capacity);
         let mut ltv_sum: Decimal = dec!(0);
 
-        let arpu = match self.inputs.arpu {
-            Some(arpu) => arpu,
-            None => return Err(Error::from(ModelError::ArpuNotFound))
+        let norm = match self.normalize() {
+            Ok(norm) => norm,
+            Err(e) => return Err(e)
         };
 
         for m in 0..=self.inputs.time_horizon {
@@ -201,9 +134,9 @@ impl UnitModel {
                 Ok(retention) => retention,
                 Err(e) => return Err(e)
             };
-            ltv_sum += arpu * (self.inputs.margin / dec!(100)) * ret;
+            ltv_sum += norm.g * ret;
             ltv_accumulation.push(PointStatistic {
-                shift: Decimal::new((m as i64), 0),
+                shift: Decimal::new(m as i64, 0),
                 value: ltv_sum
             });
         }
@@ -215,26 +148,18 @@ impl UnitModel {
         /*if shift_percent < -100 || shift_percent > 100 {
             return Err(Error::from(AlgoError::BigShiftForSensivityAnalysis))
         }*/
-
-        let churn_rt = match self.inputs.churn_rate {
-            Some(churn_rate) => churn_rate,
-            None => return Err(Error::from(ModelError::ChurnRateNotFound))
+        let norm = match self.normalize() {
+            Ok(norm) => norm,
+            Err(e) => return Err(e)
         };
-        let arpu = match self.inputs.arpu {
-            Some(arpu) => arpu,
-            None => return Err(Error::from(ModelError::ArpuNotFound))
-        };
-
-        let up = arpu * self.inputs.margin;
-
         let capacity: usize = 11 as usize;
         let mut sensitivity_analysis: Vec<PointStatistic> = Vec::with_capacity(capacity);
         let mut shift: Decimal = dec!(-0.5);
 
         for s in 0..capacity {
-            let new_churn_rt = churn_rt * (dec!(1) + (shift + (Decimal::from_usize(s).unwrap() * dec!(0.1))));
+            let new_churn_rt = norm.churn_rate * (dec!(1) + (shift + (Decimal::from_usize(s).unwrap() * dec!(0.1))));
             sensitivity_analysis.push(PointStatistic {
-                value: up / new_churn_rt,
+                value: norm.g / new_churn_rt,
                 shift: (shift * dec!(100) + (Decimal::from_usize(s).unwrap() * dec!(10))),
             });
         }

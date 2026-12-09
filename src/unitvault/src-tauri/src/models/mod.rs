@@ -28,10 +28,10 @@ pub struct InputMetrics {
     pub cac: Decimal,
     pub margin: Decimal,
     pub time_horizon: u8, // По умолчанию = 24 мес.
+    pub churn_rate: Decimal,
 
     // Опциональные метрики
     pub arpu: Option<Decimal>, // SaaS & E-commerce
-    pub churn_rate: Option<Decimal>, // SaaS & E-commerce
     pub aov: Option<Decimal>, // E-commerce & Marketplace
     pub purchase_frequency: Option<Decimal>, // E-commerce & Marketplace
 
@@ -47,6 +47,7 @@ pub struct MarketplaceInputs {
     pub aov: Decimal,
     pub purchase_frequency: Decimal,
     pub take_rate: Decimal,
+    pub churn_rate: Decimal,
 
     pub fixed_cost: Option<Decimal>,
     pub expansion_revenue: Option<Decimal>
@@ -133,7 +134,7 @@ impl UnitModel {
                 margin: inputs.margin,
                 time_horizon: if inputs.time_horizon == 0 { 24 } else { inputs.time_horizon },
                 arpu: Some(inputs.arpu),
-                churn_rate: Some(inputs.churn_rate),
+                churn_rate: inputs.churn_rate,
                 aov: None,
                 purchase_frequency: None,
                 fixed_cost: inputs.fixed_cost,
@@ -159,7 +160,7 @@ impl UnitModel {
                 time_horizon: if inputs.time_horizon == 0 { 24 } else { inputs.time_horizon },
 
                 arpu: Some(inputs.arpu),
-                churn_rate: Some(inputs.churn_rate),
+                churn_rate: inputs.churn_rate,
                 aov: Some(inputs.aov),
                 purchase_frequency: Some(inputs.purchase_frequency),
 
@@ -186,7 +187,7 @@ impl UnitModel {
                 time_horizon: if inputs.time_horizon == 0 { 24 } else { inputs.time_horizon },
 
                 arpu: None,
-                churn_rate: None,
+                churn_rate: inputs.churn_rate,
                 aov: Some(inputs.aov),
                 purchase_frequency: Some(inputs.purchase_frequency),
                 take_rate: Some(inputs.take_rate),

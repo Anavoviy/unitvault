@@ -4,4 +4,6 @@ pub enum StoreError {
     ModelCrashed,
     EncyptCrashed,
     VersionInvalid,
+    FileMetaUninitialize,
+    PassNotVerify,
 }

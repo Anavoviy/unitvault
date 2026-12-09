@@ -489,6 +489,10 @@ export default function Create() {
                     valid = false;
                     setInputErrors("cac", true);
                 }
+                if(model.inputs.aov && model.inputs.aov > 0 && model.inputs.purchase_frequency == 0)
+                    valid = false;
+                if(model.inputs.purchase_frequency && model.inputs.purchase_frequency > 0 && model.inputs.aov == 0)
+                    valid = false;
                 if(model.inputs.arpu == 0) {
                     valid = false;
                     setInputErrors("arpu", true);
@@ -536,6 +540,8 @@ export default function Create() {
         model.business_type,
         model.inputs.cac,
         model.inputs.arpu,
+        model.inputs.aov,
+        model.inputs.purchase_frequency,
         model.inputs.margin,
         model.inputs.churn_rate,
         model.inputs.take_rate,
@@ -550,7 +556,7 @@ export default function Create() {
         let new_model: RequestCreateModel = undefined;
 
         switch (model.business_type) {
-            case BusinessType.SaaS:
+            case 0:
                 new_model = {
                     name: model.name,
                     business_type: "SaaS",
@@ -569,7 +575,7 @@ export default function Create() {
                     }
                 };
                 break;
-            case BusinessType.Ecommerce:
+            case 1:
                 new_model = {
                     name: model.name,
                     business_type: "Ecommerce",
@@ -588,7 +594,7 @@ export default function Create() {
                     }
                 };
                 break;
-            case BusinessType.Marketplace:
+            case 2:
                 new_model = {
                     name: model.name,
                     business_type: "Marketplace",
@@ -596,7 +602,7 @@ export default function Create() {
                         cac: model.inputs.cac,
                         margin: model.inputs.margin,
                         time_horizon: model.inputs.time_horizon,
-                        churn_rate: 0,
+                        churn_rate: model.inputs.churn_rate,
                         arpu: 0,
                         fixed_cost: model.inputs.fixed_cost,
                         expansion_revenue: model.inputs.expansion_revenue,
@@ -607,7 +613,7 @@ export default function Create() {
                     }
                 };
                 break;
-            case BusinessType.Custom:
+            case 3:
                 break;
         }
         console.log(new_model.business_type);
@@ -684,9 +690,9 @@ export default function Create() {
             <Container class="flex flex-col relative">
                 <A href="/" class="group self-start flex items-center gap-1.5">
                     <div class="w-6 h-6 relative">
-                        <img src="./src/assets/left_arrow.png"
+                        <img src="/left_arrow.png"
                             class="absolute w-6 h-6 duration-250 opacity-100 group-hover:opacity-0"/>
-                        <img src="./src/assets/accent_left_arrow.png"
+                        <img src="/accent_left_arrow.png"
                             class="absolute w-6 h-6 duration-250 opacity-0 group-hover:opacity-100"/>
                     </div>
                     <p class="duration-250 group-hover:text-accent">Назад</p>
@@ -815,11 +821,48 @@ export default function Create() {
                                         </div>
                                         <p class="w-full text-end">100%</p>
                                     </div>
+                                    {/*Churn Rate */}
+                                    <div class="w-[48%] relative mt-5">
+                                        <div class="flex justify-between">
+                                            <label class="my-auto">Churn Rate (Отток)</label>
+                                            <div class="w-1/3 h-9 bg-secondary rounded-[10px] text-center relative focus-within:[&>label]:z-0 focus-within:[&>input]:z-10">
+                                                <input
+                                                    id="churnrate-input"
+                                                    maxLength={3}
+                                                    class="absolute inset-0 w-full h-full text-center bg-secondary rounded-[10px] z-0 focus:outline-none focus:ring-2 focus:ring-accent duration-250"
+                                                    value={model.inputs.churn_rate ?? 0}
+                                                    onInput={(e) => inputChurnrate(e)}
+                                                />
+                                                <label
+                                                    for="churnrate-input"
+                                                    class="absolute inset-0 flex items-center justify-center z-10 bg-secondary rounded-[10px] pointer-events-none cursor-text duration-250"
+                                                >
+                                                    {(model.inputs.churn_rate ?? "0") + " %"}
+                                                </label>
+                                            </div>
+                                        </div>
+                                        <div class="relative w-full h-2 mt-2 mb-1">
+                                            <div
+                                                class="absolute top-0 left-0 h-2 bg-accent rounded-l-lg z-10 "
+                                                ref={progressChurnrate}
+                                                style={`width: ${model.inputs.churn_rate ?? 0}%`}
+                                            />
+                                            <div class="absolute inset-0 w-full h-2 rounded-lg appearance-none cursor-pointer bg-secondary z-0"/>
+                                            <input
+                                                type="range"
+                                                ref={inputRangeChurnrate}
+                                                min="0"
+                                                max="100"
+                                                value="4"
+                                                class="absolute inset-0 w-full h-2 rounded-lg appearance-none cursor-pointer bg-transparent z-20"
+                                                onInput={changeChurnrate}
+                                            />
+                                        </div>
+                                        <p class="w-full text-end">100%</p>
+                                    </div>
 
                                     <Switch>
-
                                         <Match when={type() == 0 || type() == 1}>
-
                                             {/*ARPU */}
                                             <div class="w-[48%] relative mt-5">
                                                 <div class="flex justify-between">
@@ -859,47 +902,6 @@ export default function Create() {
                                                     />
                                                 </div>
                                                 <p class="w-full text-end">1 000 000</p>
-                                            </div>
-
-
-                                            {/*Churn Rate */}
-                                            <div class="w-[48%] relative mt-5">
-                                                <div class="flex justify-between">
-                                                    <label class="my-auto">Churn Rate (Отток)</label>
-                                                    <div class="w-1/3 h-9 bg-secondary rounded-[10px] text-center relative focus-within:[&>label]:z-0 focus-within:[&>input]:z-10">
-                                                        <input
-                                                            id="churnrate-input"
-                                                            maxLength={3}
-                                                            class="absolute inset-0 w-full h-full text-center bg-secondary rounded-[10px] z-0 focus:outline-none focus:ring-2 focus:ring-accent duration-250"
-                                                            value={model.inputs.churn_rate ?? 0}
-                                                            onInput={(e) => inputChurnrate(e)}
-                                                        />
-                                                        <label
-                                                            for="churnrate-input"
-                                                            class="absolute inset-0 flex items-center justify-center z-10 bg-secondary rounded-[10px] pointer-events-none cursor-text duration-250"
-                                                        >
-                                                            {(model.inputs.churn_rate ?? "0") + " %"}
-                                                        </label>
-                                                    </div>
-                                                </div>
-                                                <div class="relative w-full h-2 mt-2 mb-1">
-                                                    <div
-                                                        class="absolute top-0 left-0 h-2 bg-accent rounded-l-lg z-10 "
-                                                        ref={progressChurnrate}
-                                                        style={`width: ${model.inputs.churn_rate ?? 0}%`}
-                                                    />
-                                                    <div class="absolute inset-0 w-full h-2 rounded-lg appearance-none cursor-pointer bg-secondary z-0"/>
-                                                    <input
-                                                        type="range"
-                                                        ref={inputRangeChurnrate}
-                                                        min="0"
-                                                        max="100"
-                                                        value="4"
-                                                        class="absolute inset-0 w-full h-2 rounded-lg appearance-none cursor-pointer bg-transparent z-20"
-                                                        onInput={changeChurnrate}
-                                                    />
-                                                </div>
-                                                <p class="w-full text-end">100%</p>
                                             </div>
                                         </Match>
                                         <Match when={type() === 2}>
@@ -985,7 +987,7 @@ export default function Create() {
                                             {/*Purchase Frequency*/}
                                             <div class="w-[48%] relative mt-5">
                                                 <div class="flex justify-between">
-                                                    <label class="my-auto">Частота покупок в месяц</label>
+                                                    <label class="my-auto">Частота покупок в месяц от одного клиента</label>
                                                     <div class="w-1/3 h-9 bg-secondary rounded-[10px] text-center relative focus-within:[&>label]:z-0 focus-within:[&>input]:z-10">
                                                         <input
                                                             id="purchase-frequency-input"

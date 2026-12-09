@@ -8,7 +8,6 @@ mod local_store;
 use tauri::Manager;
 use serde::Deserialize;
 use std::sync::Mutex;
-use tauri::EventTarget::App;
 use crate::models::UnitModel;
 use crate::commands::{
     get_open_filepath,
@@ -17,12 +16,16 @@ use crate::commands::{
     create_new_model,
     update_model,
     get_save_filepath,
-    save_file
+    save_file,
+    get_file_metadata,
+    clear
 };
 
 #[derive(Default)]
 pub struct AppState {
-    pub current_model: UnitModel
+    pub current_model: UnitModel,
+    pub filepath: String,
+    pub password: String
 }
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
@@ -39,7 +42,9 @@ pub fn run() {
             create_new_model,
             update_model,
             get_save_filepath,
-            save_file
+            save_file,
+            get_file_metadata,
+            clear
         ])
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_fs::init())

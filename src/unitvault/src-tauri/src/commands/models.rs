@@ -3,6 +3,12 @@ use serde::{Deserialize, Serialize};
 use crate::models::{BusinessType, CalculateMetrics, InputMetrics, UnitModel};
 
 #[derive(Serialize, Debug)]
+pub struct FileMeta {
+    pub path: String,
+    pub pass: String
+}
+
+#[derive(Serialize, Debug)]
 pub struct ResponseUnitModel {
     pub id: String,
     pub name: String,

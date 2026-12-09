@@ -1,9 +1,15 @@
 import { A } from "@solidjs/router";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import Container from "../ui/container.tsx";
+import {onMount} from "solid-js";
+import {invoke} from "@tauri-apps/api/core";
 
 export default function Hello() {
-  
+
+  onMount(() => {
+    invoke("clear");
+  })
+
   return (
     <div class="flex flex-col min-w-screen w-screen min-h-screen h-screen bg-primary text-txtprimary">
       <Container class="flex flex-col">
@@ -33,7 +39,7 @@ export default function Hello() {
               <A href="/create"
                 class="bg-tertiary rounded-lg py-6 px-6 min-w-40 duration-250 hover:bg-elevated">
                 <h4 class="text-center text-h3 font-medium">Создать</h4>
-                <img src="./src/assets/plus.png" class="w-7 h-7 mx-auto mt-2.5"/>
+                <img src="/plus.png" class="w-7 h-7 mx-auto mt-2.5"/>
               </A>
             </div>
           </div>
