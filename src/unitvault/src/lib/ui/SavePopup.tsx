@@ -80,7 +80,7 @@ export default function SavePopup(props: SavePopupProps) {
                        value={filePath()}/>
 
                 <label class="-mb-3 ml-2">Пароль</label>
-                <span class="self-center min-w-175 lg:w-3/5 flex bg-primary rounded-[10px] border px-2">
+                <span class="self-center min-w-175 lg:w-3/5 flex bg-primary rounded-[10px] border pr-2 pl-10">
                     <div class="w-full self-center text-center relative bg-primary">
                         <input type="password" class={"w-full px-6 bg-primary " +
                             "rounded-[10px] placeholder:text-h3 placeholder:text-white " +

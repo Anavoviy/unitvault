@@ -78,7 +78,7 @@ impl UnitModel {
             .iter()
             .find(|p| p.value >= self.inputs.cac) {
             Some(p) => p.shift,
-            None => dec!(0)
+            None => dec!(-1)
         };
 
         Ok(payback)

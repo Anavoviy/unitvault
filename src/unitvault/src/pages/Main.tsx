@@ -1811,7 +1811,7 @@ export default function Main() {
                                         <h2 class="text-xl">Возврат</h2>
                                         <span
                                             class="text-2xl">{() => {
-                                                if (model.calculated.payback_period.value == 0)
+                                                if (model.calculated.payback_period.value == -1)
                                                     return '∞';
                                                 if (model.calculated.payback_period.value < 100)
                                                     return model.calculated.payback_period.value.toFixed(1)
