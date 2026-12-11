@@ -84,7 +84,6 @@ rust_decimal хранит число до последнего знака, ме�
 ## Ещё
 - [Спецификация](/docs/SPEC.md) — формулы и формат файла
 - [Дизайн-система](/docs/DESIGN.md) — палитра, типографика, компоненты
-- Тесты: ```cd src-tauri && cargo test```
 - [Issues](https://github.com/Anavoviy/unitvault/issues) — баги и идеи
 
 ## Поддержка платформ
