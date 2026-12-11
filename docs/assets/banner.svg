@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 340" width="1280" height="340" role="img" aria-label="UnitVault — локальное моделирование юнит-экономики">
+  <defs>
+    <linearGradient id="uv-line" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#3b82f6"/>
+      <stop offset="1" stop-color="#10b981"/>
+    </linearGradient>
+    <pattern id="uv-grid" width="32" height="32" patternUnits="userSpaceOnUse">
+      <path d="M32 0H0V32" fill="none" stroke="#ffffff" stroke-opacity="0.03"/>
+    </pattern>
+    <filter id="uv-blur" x="-60%" y="-60%" width="220%" height="220%">
+      <feGaussianBlur stdDeviation="60"/>
+    </filter>
+    <clipPath id="uv-clip"><rect width="1280" height="340" rx="20"/></clipPath>
+  </defs>
+
+  <g clip-path="url(#uv-clip)">
+    <rect width="1280" height="340" fill="#0a0a0a"/>
+    <rect width="1280" height="340" fill="url(#uv-grid)"/>
+
+    <!-- aurora -->
+    <ellipse cx="230" cy="40" rx="320" ry="170" fill="#3b82f6" opacity="0.14" filter="url(#uv-blur)"/>
+    <ellipse cx="1080" cy="320" rx="300" ry="160" fill="#10b981" opacity="0.09" filter="url(#uv-blur)"/>
+
+    <!-- фоновая кривая удержания -->
+    <path d="M920 268 Q1010 250 1066 200 T1230 118" fill="none" stroke="#3b82f6" stroke-opacity="0.18" stroke-width="2" stroke-linecap="round"/>
+    <circle cx="1230" cy="118" r="4" fill="#10b981" fill-opacity="0.5"/>
+    <path d="M60 290 Q140 284 190 262 T330 236" fill="none" stroke="#10b981" stroke-opacity="0.12" stroke-width="2" stroke-linecap="round"/>
+
+    <!-- знак: Shield Candles -->
+    <g transform="translate(592,34) scale(0.96)">
+      <path d="M50 14 L82 26 V52 C82 72 66 82 50 88 C34 82 18 72 18 52 V26 Z"
+            fill="#3b82f6" fill-opacity="0.07"
+            stroke="#3b82f6" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+      <line x1="35" y1="53" x2="35" y2="71" stroke="#ffffff" stroke-opacity="0.5" stroke-width="3" stroke-linecap="round"/>
+      <rect x="31" y="56" width="8" height="12" rx="1.5" fill="#ffffff" fill-opacity="0.35"/>
+      <line x1="48" y1="45" x2="48" y2="71" stroke="#10b981" stroke-opacity="0.7" stroke-width="3" stroke-linecap="round"/>
+      <rect x="44" y="49" width="8" height="18" rx="1.5" fill="#10b981" fill-opacity="0.7"/>
+      <line x1="61" y1="37" x2="61" y2="71" stroke="#10b981" stroke-width="3" stroke-linecap="round"/>
+      <rect x="57" y="41" width="8" height="26" rx="1.5" fill="#10b981"/>
+      <circle cx="61" cy="37" r="3.2" fill="#10b981">
+        <animate attributeName="opacity" values="1;0.35;1" dur="2.6s" repeatCount="indefinite"/>
+      </circle>
+    </g>
+
+    <!-- wordmark -->
+    <text x="640" y="208" text-anchor="middle" font-family="Inter, 'Segoe UI', system-ui, sans-serif" font-size="64" font-weight="700" letter-spacing="-2">
+      <tspan fill="#ffffff">Unit</tspan><tspan fill="#3b82f6">Vault</tspan>
+    </text>
+    <rect x="584" y="224" width="112" height="3" rx="1.5" fill="url(#uv-line)" opacity="0.85"/>
+
+    <!-- tagline -->
+    <text x="640" y="262" text-anchor="middle" font-family="Inter, 'Segoe UI', system-ui, sans-serif" font-size="15" font-weight="500" letter-spacing="5" fill="#a0a0a0">ЛОКАЛЬНОЕ МОДЕЛИРОВАНИЕ ЮНИТ-ЭКОНОМИКИ</text>
+
+    <!-- stack -->
+    <text x="640" y="298" text-anchor="middle" font-family="'JetBrains Mono', ui-monospace, monospace" font-size="12" letter-spacing="3" fill="#666666">RUST · TAURI · SOLIDJS · TAILWIND</text>
+  </g>
+
+  <rect x="0.5" y="0.5" width="1279" height="339" rx="19.5" fill="none" stroke="#2a2a2a"/>
+</svg>

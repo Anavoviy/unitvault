@@ -12,11 +12,18 @@
   },
   "license": "MIT",
   "dependencies": {
+    "@solidjs/router": "^1.0.0",
     "@tailwindcss/vite": "^4.3.3",
     "@tauri-apps/api": "^2",
+    "@tauri-apps/plugin-dialog": "~2",
+    "@tauri-apps/plugin-fs": "~2",
     "@tauri-apps/plugin-opener": "^2",
+    "solid-charts": "^0.0.2",
     "solid-js": "^1.9.3",
     "tailwindcss": "^4.3.3"
+  },
+  "overrides": {
+    "@chartts/core": "^0.1.6"
   },
   "devDependencies": {
     "typescript": "~6.0.3",

@@ -104,7 +104,7 @@ UnitVault — локальное desktop-приложение для детал�
 
 #### 💎 LTV (Lifetime Value)
 **SaaS:** `LTV = ARPU × Margin / Churn Rate`
-**E-commerce:** `LTV = AOV × Purchase Frequency × Margin × Customer Lifespan`
+**E-commerce and Marketplace:** `LTV = AOV × Purchase Frequency × Margin × Customer Lifespan`
 ⚠️ *Edge cases:* Churn Rate = 0 → LTV = ∞ (показать warning).
 
 #### ️ LTV/CAC Ratio
@@ -127,15 +127,12 @@ UnitVault — локальное desktop-приложение для детал�
 | > 18 мес | Critical |
 
 ####  Break-even Point
-`Break-even (клиенты) = Fixed Costs / (ARPU × Margin − CAC × Churn Rate)`
+`Break-even (клиенты) = Fixed Costs / (Месячная валовая прибыль - Замещение оттока клиентов)`
 ⚠️ *Если знаменатель ≤ 0 → Break-even невозможен (показать ошибку).*
-
-#### 📈 Net Revenue Retention (для SaaS)
-`NRR = (Начальная выручка + Expansion − Churn) / Начальная выручка`
 
 ### 3.3 Формулы для графиков
 - **Retention Curve:** `Retention(month) = (1 − Churn Rate)^month`
-- **LTV Accumulation:** сумма `ARPU × Margin` по месяцам.
+- **LTV Accumulation:** сумма `LTV(retention(month))` по месяцам.
 - **Sensitivity:** для параметра X от −50% до +50% построить `LTV(X)`.
 
 ---
@@ -323,39 +320,7 @@ pub struct ModelInputs {
 
 ---
 
-##  10. План разработки (4 недели)
-
-### 🗓 Неделя 1: Фундамент и логика
-- [ ] Настроить репозиторий, CI/CD (GitHub Actions).
-- [ ] Создать структуру проекта (Tauri + Solid.js).
-- [ ] Написать unit-тесты для всех формул (TDD).
-- [ ] Реализовать логику расчётов на Rust.
-- [ ] Покрытие тестами > 80%.
-
-### 🗓 Неделя 2: Данные и шифрование
-- [ ] Реализовать структуру `UnitModel`.
-- [ ] Написать кастомную обфускацию.
-- [ ] Реализовать шифрование (AES-256-GCM + Argon2).
-- [ ] Реализовать версионирование и миграцию файлов.
-- [ ] Интеграционные тесты.
-
-###  Неделя 3: UI
-- [ ] Настроить Tauri + Solid.js + TailwindCSS.
-- [ ] Сверстать экраны (Вход, Создание, Dashboard).
-- [ ] Подключить ECharts.
-- [ ] Связать UI с Rust через `invoke`.
-- [ ] Добавить анимации.
-
-### 🗓 Неделя 4: Полировка и документация
-- [ ] Обработка всех edge-cases в UI.
-- [ ] Настроить логирование.
-- [ ] Написать README, ARCHITECTURE, ENCRYPTION.
-- [ ] Записать демо-видео.
-- [ ] Финальное тестирование.
-
----
-
-## ⚖️ 11. Trade-offs и принятые решения
+## ⚖️ 10. Trade-offs и принятые решения
 
 1. **Tauri vs Electron:** Выбран Tauri ради размера бандла (~10MB vs ~150MB) и Rust backend.
 2. **Solid.js vs React:** Выбран Solid.js ради производительности сигналов при частых пересчётах финансовых моделей и отсутствия Virtual DOM.
@@ -365,28 +330,14 @@ pub struct ModelInputs {
 
 ---
 
-## 🏆 12. Критерии успеха
-
-- [ ] Все метрики рассчитываются корректно, edge-cases обработаны.
-- [ ] Шифрование работает, файл `.uvault` невозможно прочитать без пароля.
-- [ ] UI отзывчивый (пересчёты < 100ms).
-- [ ] Coverage тестами > 80%, CI зелёный.
-- [ ] Код отлинтован (`clippy`, `eslint`).
-- [ ] Проект готов к демонстрации на собеседовании (есть README, видео, скриншоты).
-
----
-
-## 🔮 13. Будущие улучшения (Post-MVP)
-- 🔄 Синхронизация между устройствами (E2E encryption).
-- 📱 Мобильные приложения (iOS / Android).
--  Интеграция с CRM (HubSpot, Salesforce).
+## 🔮 11. Будущие улучшения (Post-MVP)
 - 📥 Импорт из CSV / Excel.
 - 🤖 AI-ассистент для рекомендаций по улучшению юнит-экономики.
 - 🎨 Глассморфизм и дополнительные темы оформления.
 
 ---
 
-##  14. Глоссарий
+##  12. Глоссарий
 
 | Термин | Определение |
 |--------|-------------|
